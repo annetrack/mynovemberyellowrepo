@@ -139,7 +139,7 @@ module.exports = async (req, res) => {
 
   const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !serviceKey) return json(res, 500, { error: 'Server storage not configured' });
+  if (!base || !serviceKey) { console.error('Admin API is missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY.'); return json(res, 500, { error: 'The admin backend is not configured for this deployment. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel for the environment you are testing, then redeploy.' }); }
 
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!token) return json(res, 401, { error: 'Sign in required' });

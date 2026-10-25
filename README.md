@@ -1,6 +1,6 @@
 # Digitally Anne Universal Checkout V2
 
-A separate checkout app for Digitally Anne. It is **not connected to GoHighLevel**. The customer-facing homepage has a new warm orange/amber/brown/cream design; products are managed from `/admin` and published product pages are shared as `/p/<slug>`.
+A separate checkout app for Digitally Anne. It is **not connected to GoHighLevel**. The customer-facing homepage uses a warm yellow/cream theme; products are managed from `/admin` and published product pages are shared as `/p/<slug>`.
 
 ## Project files
 - `index.html`: minimal welcome page with only Support Anne and Pay for Products & Services choices
@@ -21,7 +21,7 @@ A separate checkout app for Digitally Anne. It is **not connected to GoHighLevel
 3. Create a **private** Storage bucket named `payment-proofs`. Never make it public.
 4. In Supabase Auth, create your admin user. Then insert that user's ID/email into `public.admin_profiles` (see SQL below).
 5. Edit `config.js` with the new Supabase project URL and anon key. These are public browser values only; never put the service-role key in `config.js`.
-6. Add Vercel environment variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `SITE_URL`, and optional `ADMIN_EMAILS`. Never expose the service-role key or Brevo key to the browser.
+6. Add the server-side environment variables in Vercel: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `BREVO_PAID_TEMPLATE_ID`, and `BREVO_REJECTED_TEMPLATE_ID`. Never expose the service-role key or Brevo key to the browser.
 7. In Vercel, import this folder into a **new** project/repository. Keep the existing GHL project untouched.
 8. Set the Brevo sender to your verified sender, e.g. `Digitally Anne <moolah@m.michelleannalopez.com>`.
 
@@ -34,7 +34,7 @@ insert into public.admin_profiles (user_id, email) values ('YOUR_AUTH_USER_UUID'
 - Public catalogue only shows published, non-archived products. Admin product edits are persisted in Supabase. Customers can select multiple products in `/catalog.html`; the order summary updates before checkout. Support uses `/support.html`. Direct single-product URLs can use `/p/<slug>`.
 - Product prices are read and validated server-side from the published product record; the browser cannot set a product's price. Support contributions use the customer-entered amount.
 - QR images enlarge when tapped/clicked. GCash, GoTyme, and BPI proof uploads accept JPG, PNG, or PDF up to 3 MB and are stored in a private bucket. Admin can open a short-lived signed proof URL.
-- Orders are not automatically marked paid. They enter `under_review` and need manual verification. The order-received email explicitly says this is not payment confirmation. Status changes can send Brevo transactional emails.
+- Orders are not automatically marked paid. They enter `received` and need manual verification. The order-received email explicitly says this is not payment confirmation. Status changes to `paid` or `rejected` can send the matching Brevo transactional email.
 - PayPal remains an external PayPal.Me flow; this app does not verify PayPal transactions with an API.
 
 ## Manual smoke-test checklist
@@ -50,10 +50,8 @@ insert into public.admin_profiles (user_id, email) values ('YOUR_AUTH_USER_UUID'
 This is a deployable implementation draft, not a claim that a live production deployment has been verified. Complete the checklist with test data before accepting real payments.
 
 
-## UI refresh (October 2026)
-The homepage and shared styles were refreshed to match the approved warm editorial mockup: cream background, soft golden/amber details, rust-orange accents, rich brown typography, larger icon-led choice cards, and a Google-branded admin sign-in link. The existing API routes, Supabase schema, admin page, product catalogue, support intake, checkout, QR assets, and environment template were preserved from the prior V2 project.
-
-Important: the `/admin` link is a UI entry point; actual Google OAuth must be enabled/configured in the Supabase project and validated in deployment. Do not treat a visual Google icon as proof OAuth is configured. Run end-to-end tests before live use.
+## UI and authentication
+The homepage uses the approved yellow/cream theme and opens an in-page email/password login modal. Google sign-in is not included. After sign-in, the admin API verifies the authenticated user against `public.admin_profiles`; signing in alone does not grant admin access.
 
 ## Welcome page update
 
@@ -72,3 +70,36 @@ Run `supabase/migrations/20261026_order_statuses.sql` once in the Supabase SQL E
 
 ### Hosting note
 This project uses Vercel serverless endpoints under `/api`. Deploying the frontend to Netlify alone does not automatically run those Vercel API endpoints. For the integrated checkout/admin workflow, deploy this project to Vercel (or separately port the API endpoints to Netlify Functions and configure routing).
+
+
+## Preview/Production deployment checklist (before testing)
+
+The static browser config in `config.js` may contain only the Supabase project URL and public/publishable key. Never put `SUPABASE_SERVICE_ROLE_KEY` or `BREVO_API_KEY` in `config.js` or any HTML file.
+
+Set the following in **Vercel → Project → Settings → Environment Variables** for each environment you will test (Preview and/or Production):
+
+- `SUPABASE_URL` — the URL for the existing V2 Supabase project that contains your orders.
+- `SUPABASE_ANON_KEY` — the public/anon key for that same project (used to validate Supabase Auth sessions).
+- `SUPABASE_SERVICE_ROLE_KEY` — the service-role/secret key for that same project (server-side only).
+- `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and `BREVO_SENDER_NAME`.
+- `BREVO_PAID_TEMPLATE_ID` — numeric ID of the Paid confirmation template.
+- `BREVO_REJECTED_TEMPLATE_ID` — numeric ID of the Rejected notice template.
+
+Redeploy after changing environment variables. A Git commit by itself cannot create missing Vercel variables.
+
+### Supabase setup for an existing database
+
+1. Confirm `config.js`, `SUPABASE_URL`, and the server-side keys refer to the **same** Supabase project where existing orders are stored. Do not create a new project to fix an environment mismatch.
+2. Back up your database before applying `supabase/migrations/20261026_order_statuses.sql`. It normalizes statuses to `received`, `paid`, and `rejected`, preserving `paid` and `rejected`. Run it once.
+3. Check whether the private bucket `payment-proofs` already exists. If it does not, run `supabase/migrations/20261026_private_payment_bucket.sql` once in the same project. It ensures the bucket is private and permits the proof file types supported by this app.
+4. Check that your authenticated admin user is in `public.admin_profiles`. Never expose service-role credentials to the browser.
+
+### Email behavior
+
+- Initial order receipt uses the existing server-side HTML email and requires `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and optionally `BREVO_SENDER_NAME`. This remains separate from the Paid/Rejected Brevo templates.
+- Admin status email is sent only when a status actually changes into `paid` or `rejected`. Saving the same status again does not resend.
+- The admin response now displays whether Brevo accepted the request or which configuration/API error occurred. Brevo accepting a request is not the same as final inbox delivery; check Brevo logs for delivery/bounce/spam details.
+
+### Safe test order
+
+Use a test address and a small test order in Preview. Verify order save, private proof upload, the initial receipt email, status change to Paid, status change to Rejected, and no repeat email when saving an unchanged status. Do not promote to Production until each flow is verified.

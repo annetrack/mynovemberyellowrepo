@@ -63,35 +63,35 @@ async function insertRow(table, data) {
   }
 }
 
+function htmlEscape(value) {
+  return String(value ?? "").replace(/[&<>\"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
+  })[character]);
+}
+
 async function sendConfirmationEmail(order) {
   const apiKey = process.env.BREVO_API_KEY;
   const senderEmail = process.env.BREVO_SENDER_EMAIL;
-  const templateId = Number(process.env.BREVO_TEMPLATE_ID);
-
-  if (
-    !apiKey ||
-    !senderEmail ||
-    !Number.isInteger(templateId) ||
-    templateId < 1
-  ) {
-    return { sent: false, reason: "missing_or_invalid_brevo_config" };
+  if (!apiKey || !senderEmail) {
+    return { sent: false, reason: "missing_brevo_api_key_or_sender_email" };
   }
 
-  const orderType =
-    order.checkout_type === "support"
-      ? "Support"
-      : order.checkout_type === "products"
-        ? "Products"
-        : order.checkout_type === "product"
-          ? "Product"
-          : safe(order.checkout_type, 80);
+  const amount = Number(order.amount_php).toLocaleString("en-PH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const customerName = [order.first_name, order.last_name].filter(Boolean).join(" ") || order.email;
+  const orderType = order.checkout_type === "support"
+    ? "Support"
+    : order.checkout_type === "products"
+      ? "Products"
+      : order.checkout_type === "product"
+        ? "Product"
+        : safe(order.checkout_type, 80);
 
-  const amount =
-    "PHP " +
-    Number(order.amount_php).toLocaleString("en-PH", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+  // Preserve the existing Order Received email. The Paid and Rejected emails
+  // use their separate Brevo templates in api/admin.js.
+  const htmlContent = `<div style="font-family:Arial,sans-serif;color:#35291f;line-height:1.6"><h2>Thank you. Your order is in.</h2><p>Hi ${htmlEscape(customerName)},</p><p>We’ve received your checkout and it is awaiting manual payment verification.</p><p><strong>Reference:</strong> ${htmlEscape(order.order_ref)}<br><strong>Item:</strong> ${htmlEscape(order.product_name || orderType)}<br><strong>Amount:</strong> PHP ${amount}<br><strong>Payment method:</strong> ${htmlEscape(safe(order.payment_method, 20).toUpperCase())}</p><p>This email is not payment confirmation. We’ll update you after reviewing the payment.</p><p>Thank you for supporting Digitally Anne! 💛</p><p>Warmly,<br>Anne<br>Digitally Anne</p></div>`;
 
   try {
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -102,39 +102,20 @@ async function sendConfirmationEmail(order) {
         accept: "application/json",
       },
       body: JSON.stringify({
-        sender: {
-          email: senderEmail,
-          name: process.env.BREVO_SENDER_NAME || "Digitally Anne",
-        },
-        to: [
-          {
-            email: order.email,
-            name:
-              [order.first_name, order.last_name].filter(Boolean).join(" ") ||
-              order.email,
-          },
-        ],
-        templateId,
-        params: {
-          first_name: order.first_name || "",
-          order_reference: order.order_ref,
-          order_type: orderType,
-          amount,
-          payment_method: safe(order.payment_method, 20).toUpperCase(),
-        },
+        sender: { email: senderEmail, name: process.env.BREVO_SENDER_NAME || "Digitally Anne" },
+        to: [{ email: order.email, name: customerName }],
+        subject: `Order received · ${safe(order.order_ref, 100)}`,
+        htmlContent,
       }),
     });
-
-    const result = await readResponse(response);
-
+    const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error("Brevo email failed:", response.status, result);
+      console.error("Brevo order-received email failed:", response.status, result);
       return { sent: false, reason: `brevo_http_${response.status}` };
     }
-
     return { sent: true, messageId: result.messageId || null };
   } catch (error) {
-    console.error("Brevo request failed:", error.message);
+    console.error("Brevo order-received request failed:", error.message);
     return { sent: false, reason: "brevo_request_failed" };
   }
 }
@@ -169,8 +150,9 @@ module.exports = async function handler(req, res) {
   try {
     ({ base, key } = config());
   } catch {
+    console.error("Checkout storage is not configured: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing.");
     return res.status(500).json({
-      error: "Checkout storage is not configured.",
+      error: "Checkout storage is not configured for this deployment. In Vercel, set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for the Preview or Production environment you are testing, then redeploy.",
     });
   }
 
