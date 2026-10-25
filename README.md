@@ -82,3 +82,12 @@ This archive has been statically inspected and syntax-checked. It has not been l
 - If `email_sent` is true, it asks the customer to check their inbox and spam/promotions folder.
 - If `email_sent` is false, it clearly says the order was saved but the confirmation email could not be sent and tells the customer to keep the order reference.
 - This is a UI improvement; it does not by itself fix missing Brevo credentials or resend emails for earlier orders.
+
+
+## V10 authentication redirect and password reset fix
+
+- The homepage Forgot password flow now requests a redirect to `/reset-password.html` rather than `/admin`.
+- Added `reset-password.html`, which establishes the Supabase recovery session, asks the account owner to enter and confirm a new password, and calls `auth.updateUser({ password })`.
+- Magic-link callbacks that land on the homepage are routed to `/admin` after the browser client establishes a session. Password recovery is routed to the dedicated reset page.
+- Supabase Dashboard configuration is still required: set **Authentication → URL Configuration → Site URL** to the stable Production website URL (not localhost), and add the current Preview deployment URL ending in `/**` to **Redirect URLs**. Use the exact Preview URL shown in Vercel. Supabase's allowlist must contain the redirect target or it may fall back to Site URL.
+- Do not reuse the old localhost link. Request a new reset/magic link after the URL settings are corrected. Keep URL fragments containing access tokens private.
