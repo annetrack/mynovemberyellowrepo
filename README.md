@@ -1,4 +1,4 @@
-# Digitally Anne Universal Checkout — V9 Consolidated Preview
+# Digitally Anne Universal Checkout — V11 Consolidated Preview
 
 This folder consolidates the newer yellow/cream storefront design with the existing admin and checkout capabilities: authenticated admin access, order review, product management, private proof links, Supabase-backed records, and distinct Brevo emails for Paid and Rejected transitions.
 
@@ -91,3 +91,23 @@ This archive has been statically inspected and syntax-checked. It has not been l
 - Magic-link callbacks that land on the homepage are routed to `/admin` after the browser client establishes a session. Password recovery is routed to the dedicated reset page.
 - Supabase Dashboard configuration is still required: set **Authentication → URL Configuration → Site URL** to the stable Production website URL (not localhost), and add the current Preview deployment URL ending in `/**` to **Redirect URLs**. Use the exact Preview URL shown in Vercel. Supabase's allowlist must contain the redirect target or it may fall back to Site URL.
 - Do not reuse the old localhost link. Request a new reset/magic link after the URL settings are corrected. Keep URL fragments containing access tokens private.
+
+
+## V11 support copy, referral pathway, and button contrast
+
+- Homepage now offers three clear paths: support the next experiment, browse products/services, or refer Anne to someone who could use CRM, GoHighLevel, booking, workflow, or automation help.
+- Support page explains contributions in terms of continued learning, tools/testing, and turning experiments into useful work—without implying a contribution buys a specific deliverable.
+- Added suggested support amounts: ₱150 (“Buy me a coffee”), ₱500 (“Fuel an experiment”), and ₱1,000 (“Back a bigger build”), plus editable custom amount. These are suggested, not required amounts.
+- Added `referrals.html` with referral-fit examples, a copyable intro note, a privacy reminder to ask before sharing another person's details, and a transparent statement that any referral thank-you arrangement is discussed and agreed upfront. No fixed percentage is promised.
+- Updated default buttons to a deep amber/brown with light text; hover changes to yellow with dark text for contrast.
+- No new database tables or API endpoints are required for the referral page. It copies text locally; it does not send or retain third-party referral details.
+
+
+## V12 referral sharing actions
+
+- Referral page now includes copy, WhatsApp share, and email-draft actions.
+- WhatsApp share opens a prefilled message and lets the visitor choose the recipient; it does not send automatically or capture referral data.
+- Email opens a prefilled draft in the visitor's email client with the recipient left blank.
+- This build does not embed a chatbot widget. To add the user's existing GoHighLevel chat widget, add the exact widget embed script from the GHL site/widget settings; don't invent a widget URL or use an API key in browser code.
+- Vercel is the recommended preview/hosting path for this repository; Netlify is not needed unless the user intentionally maintains a separate Netlify deployment.
+- Archive includes the project in a named root folder. When uploading to GitHub, upload the *contents* of this folder to the branch root so `index.html`, `vercel.json`, `api/`, `assets/`, and `supabase/` sit at the repository root.

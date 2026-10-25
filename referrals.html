@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff8d9"><meta name="description" content="Refer someone who could use practical GoHighLevel, CRM, workflow, and automation help from Digitally Anne.">
+<title>Refer Anne · Digitally Anne</title><link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+<header class="wrap topbar"><a class="brand" href="/" aria-label="Digitally Anne home"><span class="brand-mark">A</span><span>Digitally Anne<small>Micro-apps · Systems · Experiments</small></span></a><a class="back" href="/">← Back</a></header>
+<main class="wrap page-shell referral-shell">
+  <div class="eyebrow">Make a useful connection</div>
+  <h1 class="page-title">Know someone who could use a smarter system?</h1>
+  <p class="lead">A warm introduction can help the right people find each other. I build practical micro-apps and help organize digital workflows with AI, GoHighLevel, CRM setup, booking flows, and automation.</p>
+  <section class="panel referral-panel"><h2>Who would be a good fit?</h2>
+    <div class="referral-fit-grid"><div><strong>Consultants and coaches</strong><span>Who want a clearer path from inquiry to booked call.</span></div><div><strong>Service providers</strong><span>Who need help tracking leads, follow-ups, or appointments.</span></div><div><strong>Course creators and small teams</strong><span>Who want their tools and workflows to work together more smoothly.</span></div></div>
+  </section>
+  <section class="panel referral-panel"><h2>How to refer me</h2><ol class="referral-steps"><li>Think of someone who has a real systems, CRM, booking, or follow-up problem.</li><li>Ask whether they’d be open to an introduction before sharing their contact details.</li><li>Use the note below as a starting point, then personalize it in your own voice.</li></ol>
+    <label class="referral-message-label" for="intro-message">A short intro you can copy</label>
+    <textarea id="intro-message" class="referral-message" readonly>Hi! I thought you might like to meet Anne from Digitally Anne. She builds practical micro-apps and helps with GoHighLevel, CRM setup, booking flows, and workflow automation. I remembered you were looking to make [specific process] easier, so I thought an introduction could be useful. Would you be open to connecting?</textarea>
+    <div class="referral-actions">
+      <button type="button" id="copy-intro">Copy intro message</button>
+      <a class="button button-light" id="share-whatsapp" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Share via WhatsApp ↗</a>
+      <a class="button button-light" id="share-email" href="mailto:?subject=An%20introduction%20to%20Anne%20from%20Digitally%20Anne">Email introduction ↗</a>
+      <a class="button button-light" href="/catalog.html">Explore products &amp; services</a>
+    </div>
+    <p id="copy-status" class="help" role="status" aria-live="polite">WhatsApp opens a share message so you can choose who to send it to. Email opens a draft for you to address. This page does not send or store anyone’s contact information.</p>
+  </section>
+  <section class="referral-thanks"><span class="referral-star" aria-hidden="true">✦</span><div><h2>And if your introduction leads to paid work?</h2><p>I’d be happy to discuss a referral thank-you with you upfront. The arrangement can depend on the project and scope; there’s no fixed percentage or automatic commission. We’ll agree on clear terms before any work begins.</p></div></section>
+  <p class="referral-alternatives">Another way to help? <a href="/support.html">Support my next experiment</a> or <a href="/catalog.html">browse what I offer</a>.</p>
+</main>
+<footer class="wrap footer"><span>© <span id="year"></span> Digitally Anne</span><span>Thoughtful connections. Useful systems.</span></footer>
+<script>
+document.getElementById('year').textContent=new Date().getFullYear();
+const introText=document.getElementById('intro-message').value;
+const introSubject='An introduction to Anne from Digitally Anne';
+document.getElementById('share-whatsapp').href='https://wa.me/?text='+encodeURIComponent(introText);
+document.getElementById('share-email').href='mailto:?subject='+encodeURIComponent(introSubject)+'&body='+encodeURIComponent(introText);
+document.getElementById('copy-intro').addEventListener('click',async()=>{const field=document.getElementById('intro-message'),status=document.getElementById('copy-status');try{await navigator.clipboard.writeText(field.value);status.textContent='Intro message copied. Personalize it before sending.';}catch(e){field.focus();field.select();const ok=document.execCommand('copy');status.textContent=ok?'Intro message copied. Personalize it before sending.':'Select the message and copy it manually.';}});
+</script>
+</body></html>
