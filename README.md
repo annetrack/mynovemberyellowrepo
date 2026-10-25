@@ -1,4 +1,4 @@
-# Digitally Anne Universal Checkout — V8 Consolidated Preview
+# Digitally Anne Universal Checkout — V9 Consolidated Preview
 
 This folder consolidates the newer yellow/cream storefront design with the existing admin and checkout capabilities: authenticated admin access, order review, product management, private proof links, Supabase-backed records, and distinct Brevo emails for Paid and Rejected transitions.
 
@@ -6,7 +6,7 @@ This folder consolidates the newer yellow/cream storefront design with the exist
 
 - `index.html`: yellow/cream welcome page, illustrated portrait, and email/password admin login popup (no Google OAuth button).
 - `admin.html`: admin dashboard with order totals, Payments & Orders, Products, Add Product, private admin notes, and proof links.
-- `catalog.html`, `product.html`, `products.html`, `support.html`, `checkout.html`: public catalog and customer checkout pages.
+- `catalog.html`, `product.html`, `products.html`, `support.html`, `checkout.html`: public catalog and customer checkout pages. The thank-you state launches a small confetti effect and shows a conditional email notice based on the API `email_sent` result.
 - `api/submit-checkout.js`: creates orders using server-side Supabase credentials, uploads payment proof to the private `payment-proofs` bucket, and sends the initial order-received email.
 - `api/admin.js`: verifies Supabase session and `admin_profiles` allowlist; lists orders/products; saves products; updates order statuses; emails the Paid or Rejected template only when status actually changes; records send outcomes in `email_events`.
 - `api/products.js`: exposes only published, non-archived products from the same Supabase project.
@@ -74,3 +74,11 @@ The order-status migration changes old non-final states (such as `under_review`,
 - [ ] Vercel logs show no configuration/API errors.
 
 This archive has been statically inspected and syntax-checked. It has not been live-tested with your actual Vercel, Supabase, or Brevo accounts; complete the checks above before accepting real payments.
+
+
+## V9 thank-you page update
+
+- After the order API confirms it saved the order, the thank-you state shows a small confetti effect (respecting reduced-motion preferences).
+- If `email_sent` is true, it asks the customer to check their inbox and spam/promotions folder.
+- If `email_sent` is false, it clearly says the order was saved but the confirmation email could not be sent and tells the customer to keep the order reference.
+- This is a UI improvement; it does not by itself fix missing Brevo credentials or resend emails for earlier orders.
