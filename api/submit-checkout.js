@@ -401,7 +401,7 @@ module.exports = async function handler(req, res) {
         order_id: savedOrder.id,
         old_status: null,
         new_status: "received",
-        note: "Checkout submitted by customer; awaiting manual verification.",
+        note: "Checkout submitted by customer; payment proof awaiting manual review.",
         changed_by: "system",
       });
     } catch (error) {
