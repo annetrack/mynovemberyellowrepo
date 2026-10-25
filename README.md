@@ -54,3 +54,21 @@ This is a deployable implementation draft, not a claim that a live production de
 The homepage and shared styles were refreshed to match the approved warm editorial mockup: cream background, soft golden/amber details, rust-orange accents, rich brown typography, larger icon-led choice cards, and a Google-branded admin sign-in link. The existing API routes, Supabase schema, admin page, product catalogue, support intake, checkout, QR assets, and environment template were preserved from the prior V2 project.
 
 Important: the `/admin` link is a UI entry point; actual Google OAuth must be enabled/configured in the Supabase project and validated in deployment. Do not treat a visual Google icon as proof OAuth is configured. Run end-to-end tests before live use.
+
+## Welcome page update
+
+The homepage now uses the Digitally Anne yellow welcome design and the revised introduction. The portrait asset `assets/anne-yellow-cutout.png` has a transparent background. Existing checkout pages, API routes, Supabase schema, and Brevo integration have been retained.
+
+
+## Version 5 updates (2026-10-26)
+- Admin dashboard summary cards for total, received, paid, and rejected orders.
+- Payment status choices are now Received, Paid, and Rejected. New checkout submissions start at Received.
+- Admin notes remain editable and are saved with the order.
+- Email templates are triggered only when the status transitions into Paid or Rejected.
+- Removed Google sign-in buttons; admin uses Supabase email/password authentication.
+
+### Existing Supabase database migration
+Run `supabase/migrations/20261026_order_statuses.sql` once in the Supabase SQL Editor before testing the new statuses. Back up important data first. The migration maps legacy `pending_payment`, `under_review`, and `cancelled` statuses to `received`.
+
+### Hosting note
+This project uses Vercel serverless endpoints under `/api`. Deploying the frontend to Netlify alone does not automatically run those Vercel API endpoints. For the integrated checkout/admin workflow, deploy this project to Vercel (or separately port the API endpoints to Netlify Functions and configure routing).

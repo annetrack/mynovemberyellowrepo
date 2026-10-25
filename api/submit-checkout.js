@@ -345,7 +345,7 @@ module.exports = async function handler(req, res) {
       paypal_transaction_id:
         method === "paypal" ? safe(body.paypal_transaction_id, 150) || null : null,
       proof_path: proofPath,
-      status: "under_review",
+      status: "received",
       created_at: now,
       updated_at: now,
     };
@@ -418,7 +418,7 @@ module.exports = async function handler(req, res) {
       await insertRow("order_status_history", {
         order_id: savedOrder.id,
         old_status: null,
-        new_status: "under_review",
+        new_status: "received",
         note: "Checkout submitted by customer; awaiting manual verification.",
         changed_by: "system",
       });
@@ -437,7 +437,7 @@ module.exports = async function handler(req, res) {
     return res.status(201).json({
       ok: true,
       order_ref: orderRef,
-      status: "under_review",
+      status: "received",
       email_sent: mailResult.sent,
       warnings,
       message: mailResult.sent
