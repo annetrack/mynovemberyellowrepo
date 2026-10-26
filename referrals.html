@@ -1,174 +1,318 @@
+
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#fff8d9">
-<meta name="description" content="Introduce someone to practical GoHighLevel, CRM, booking, workflow, and automation support from Digitally Anne.">
-<title>Refer Anne · Digitally Anne</title>
-<link rel="stylesheet" href="/assets/styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff8d9">
+  <meta name="description" content="Explore Anne's work in practical digital systems, micro-apps, and workflow automation. Share her work with someone who might find it useful.">
+  <title>Share My Work · Digitally Anne</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <style>
+    .share-shell {
+      max-width: 820px;
+      margin-inline: auto;
+    }
+
+    .share-intro {
+      margin-bottom: 30px;
+    }
+
+    .share-eyebrow {
+      display: inline-block;
+      margin-bottom: 12px;
+      font-size: .78rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .share-lead {
+      max-width: 680px;
+      line-height: 1.8;
+    }
+
+    .share-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 24px 0 34px;
+    }
+
+    .share-card {
+      padding: 20px;
+      border: 1px solid rgba(130, 100, 30, .16);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, .68);
+    }
+
+    .share-card h3 {
+      margin-top: 0;
+      line-height: 1.35;
+    }
+
+    .share-card p {
+      margin-bottom: 0;
+      font-size: .94rem;
+      line-height: 1.7;
+    }
+
+    .share-panel {
+      margin-top: 24px;
+    }
+
+    .share-message {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 150px;
+      padding: 14px;
+      border: 1px solid rgba(130, 100, 30, .25);
+      border-radius: 12px;
+      background: #fffdf5;
+      color: inherit;
+      font: inherit;
+      line-height: 1.7;
+      resize: vertical;
+    }
+
+    .share-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .share-actions > * {
+      text-align: center;
+    }
+
+    .share-note {
+      font-size: .88rem;
+      line-height: 1.7;
+    }
+
+    .share-footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 650px) {
+      .share-cards {
+        grid-template-columns: 1fr;
+      }
+
+      .share-card {
+        padding: 18px;
+      }
+
+      .share-actions {
+        flex-direction: column;
+      }
+
+      .share-actions > * {
+        width: 100%;
+        box-sizing: border-box;
+      }
+    }
+  </style>
 </head>
+
 <body>
+  <header class="wrap topbar">
+    <a class="brand" href="/" aria-label="Digitally Anne home">
+      <span class="brand-mark">A</span>
+      <span>
+        Digitally Anne
+        <small>Micro-apps · Systems · Experiments</small>
+      </span>
+    </a>
+    <a class="back" href="/">← Back</a>
+  </header>
 
-<header class="wrap topbar">
-  <a class="brand" href="/" aria-label="Digitally Anne home">
-    <span class="brand-mark">A</span>
-    <span>Digitally Anne<small>Micro-apps · Systems · Experiments</small></span>
-  </a>
-  <a class="back" href="/">← Back</a>
-</header>
+  <main class="wrap page-shell share-shell">
 
-<main class="wrap page-shell referral-shell">
-  <div class="eyebrow">Make a useful connection</div>
+    <section class="share-intro">
+      <div class="share-eyebrow">A little corner to share my work</div>
 
-  <h1 class="page-title">Know a business that needs smoother systems?</h1>
+      <h1 class="page-title">Know someone who might find my work useful?</h1>
 
-  <p class="lead">
-    I help service-based and local businesses simplify the systems behind
-    their leads, bookings, and customer relationships. From GoHighLevel
-    and CRM setup to booking flows, follow-ups, and practical automation,
-    I build systems that make everyday work easier.
-  </p>
-
-  <section class="panel referral-panel">
-    <h2>Who I can help</h2>
-
-    <div class="referral-fit-grid">
-      <div>
-        <strong>Service-based businesses</strong>
-        <span>
-          Coaches, consultants, course creators, educators, and other
-          service providers who want a clearer path from inquiry to booked
-          call, smoother client onboarding, and more consistent follow-ups.
-        </span>
-      </div>
-
-      <div>
-        <strong>Local and membership-based businesses</strong>
-        <span>
-          Clinics, studios, wellness providers, community spaces, and
-          membership teams that need easier booking, appointment reminders,
-          customer or member tracking, and repeat-visit follow-ups.
-        </span>
-      </div>
-    </div>
-  </section>
-
-  <section class="panel referral-panel">
-    <h2>How to refer me</h2>
-
-    <ol class="referral-steps">
-      <li>
-        Think of a business that needs help with leads, bookings, client
-        onboarding, customer management, or follow-ups.
-      </li>
-      <li>
-        Ask whether they would be open to an introduction before sharing
-        their contact details.
-      </li>
-      <li>
-        Use the message below as a starting point, then personalize it
-        in your own voice.
-      </li>
-    </ol>
-
-    <label class="referral-message-label" for="intro-message">
-      A short intro you can copy
-    </label>
-
-    <textarea
-      id="intro-message"
-      class="referral-message"
-      readonly
-    >Hi! I thought you might like to meet Anne from Digitally Anne. She helps service-based and local businesses improve the systems behind their leads, bookings, and customer relationships, including GoHighLevel, CRM setup, booking flows, and workflow automation. I remembered you were looking to make [specific process] easier, so I thought an introduction could be useful. Would you be open to connecting?</textarea>
-
-    <div class="referral-actions">
-      <button type="button" id="copy-intro">Copy intro message</button>
-
-      <a
-        class="button button-light"
-        id="share-whatsapp"
-        href="https://wa.me/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >Share via WhatsApp ↗</a>
-
-      <a
-        class="button button-light"
-        id="share-email"
-        href="mailto:?subject=An%20introduction%20to%20Anne%20from%20Digitally%20Anne"
-      >Email introduction ↗</a>
-
-      <a class="button button-light" href="/catalog.html">
-        Explore products &amp; services
-      </a>
-    </div>
-
-    <p id="copy-status" class="help" role="status" aria-live="polite">
-      WhatsApp opens a share message so you can choose who to send it to.
-      Email opens a draft for you to address. This page does not send or
-      store anyone’s contact information.
-    </p>
-  </section>
-
-  <section class="referral-thanks">
-    <span class="referral-star" aria-hidden="true">✦</span>
-    <div>
-      <h2>And if your introduction leads to paid work?</h2>
-      <p>
-        I’d be happy to discuss a referral thank-you with you upfront.
-        The arrangement can depend on the project and scope; there’s no
-        fixed percentage or automatic commission. We’ll agree on clear
-        terms before any work begins.
+      <p class="lead share-lead">
+        Hi, I'm Anne! I build practical micro-apps and help businesses
+        build and improve their digital systems—from customer management
+        and booking processes to everyday workflow automation.
       </p>
+
+      <p class="share-lead">
+        If someone comes to mind, feel free to pass my page along.
+        No pressure at all. I’m simply happy for my work to reach
+        someone who might find it useful. 💛
+      </p>
+    </section>
+
+    <section aria-labelledby="audience-heading">
+      <h2 id="audience-heading">Who might find my work useful?</h2>
+
+      <div class="share-cards">
+        <article class="share-card">
+          <h3>Coaches and Course Creators</h3>
+          <p>
+            Coaches, consultants, educators, and course or membership
+            creators who want to organize inquiries, manage client
+            journeys, and simplify the systems behind their programs.
+          </p>
+        </article>
+
+        <article class="share-card">
+          <h3>Service-Based Businesses</h3>
+          <p>
+            Freelancers, agencies, consultants, and professional service
+            providers who want an easier way to manage leads, client
+            onboarding, bookings, and follow-ups.
+          </p>
+        </article>
+
+        <article class="share-card">
+          <h3>Local Businesses</h3>
+          <p>
+            Dental clinics, gyms, salons, restaurants, studios, and
+            other local businesses that could benefit from more
+            organized customer inquiries, booking processes, and
+            everyday workflows.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel share-panel" aria-labelledby="connect-heading">
+      <h2 id="connect-heading">Know someone who might need a hand?</h2>
+
+      <p>
+        You're welcome to share this page or connect us if you think
+        we'd be a good fit. There's no need for a formal introduction
+        or a long explanation of what I do.
+      </p>
+
+      <p>
+        You can copy the message below, personalize it, or simply share
+        the page. Whatever feels natural to you!
+      </p>
+
+      <label for="share-message"><strong>A little message you can share</strong></label>
+
+      <textarea
+        id="share-message"
+        class="share-message"
+        readonly
+      >Hi! I came across Anne from Digitally Anne and thought her work might be useful to you. She helps businesses build and improve digital systems, including customer management, booking processes, and workflow automation. Thought I'd pass her page along in case it's helpful!</textarea>
+
+      <div class="share-actions">
+        <button type="button" id="copy-message">Copy message</button>
+
+        <a
+          class="button button-light"
+          id="share-whatsapp"
+          href="https://wa.me/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Share on WhatsApp ↗</a>
+
+        <a
+          class="button button-light"
+          id="share-email"
+          href="mailto:"
+        >Share by email ↗</a>
+      </div>
+
+      <p id="share-status" class="help share-note" role="status" aria-live="polite">
+        Sharing is completely optional. WhatsApp opens a message you can
+        choose to send, while email opens a draft. This page does not
+        send or store anyone's contact information.
+      </p>
+
+      <p class="share-note">
+        Prefer to connect us directly? That's welcome, too. Just check
+        that the other person is comfortable with an introduction first.
+      </p>
+    </section>
+
+    <section class="referral-thanks">
+      <span class="referral-star" aria-hidden="true">✦</span>
+      <div>
+        <h2>Thanks for sharing my work.</h2>
+        <p>
+          Every share helps my work reach someone new. I appreciate
+          you thinking of me. 💛
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="wrap footer">
+    <span>© <span id="year"></span> Digitally Anne</span>
+
+    <div>
+      <span>Want to know more about my work?</span>
+      <div class="share-footer-links">
+        <a
+          href="https://ghljourney.michelleannalopez.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >My Skills Journey ↗</a>
+
+        <a
+          href="https://www.linkedin.com/in/annafreedances/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >LinkedIn ↗</a>
+      </div>
     </div>
-  </section>
+  </footer>
 
-  <p class="referral-alternatives">
-    Another way to help?
-    <a href="/support.html">Support my next experiment</a>
-    or
-    <a href="/catalog.html">browse what I offer</a>.
-  </p>
-</main>
+  <script>
+    document.getElementById("year").textContent =
+      new Date().getFullYear();
 
-<footer class="wrap footer">
-  <span>© <span id="year"></span> Digitally Anne</span>
-  <span>Thoughtful connections. Useful systems.</span>
-</footer>
+    const messageField = document.getElementById("share-message");
+    const message = messageField.value;
+    const pageUrl = window.location.href;
+    const subject = "Something you might find useful";
 
-<script>
-document.getElementById('year').textContent = new Date().getFullYear();
+    document.getElementById("share-whatsapp").href =
+      "https://wa.me/?text=" +
+      encodeURIComponent(message + "\n\n" + pageUrl);
 
-const introText = document.getElementById('intro-message').value;
-const introSubject = 'An introduction to Anne from Digitally Anne';
+    document.getElementById("share-email").href =
+      "mailto:?subject=" +
+      encodeURIComponent(subject) +
+      "&body=" +
+      encodeURIComponent(message + "\n\nYou can find her page here: " + pageUrl);
 
-document.getElementById('share-whatsapp').href =
-  'https://wa.me/?text=' + encodeURIComponent(introText);
+    document.getElementById("copy-message").addEventListener(
+      "click",
+      async () => {
+        const status = document.getElementById("share-status");
+        const button = document.getElementById("copy-message");
 
-document.getElementById('share-email').href =
-  'mailto:?subject=' + encodeURIComponent(introSubject) +
-  '&body=' + encodeURIComponent(introText);
+        try {
+          await navigator.clipboard.writeText(message);
+          status.textContent =
+            "Message copied! Feel free to personalize it before sharing.";
+        } catch (error) {
+          messageField.focus();
+          messageField.select();
 
-document.getElementById('copy-intro').addEventListener('click', async () => {
-  const field = document.getElementById('intro-message');
-  const status = document.getElementById('copy-status');
+          const copied = document.execCommand("copy");
 
-  try {
-    await navigator.clipboard.writeText(field.value);
-    status.textContent = 'Intro message copied. Personalize it before sending.';
-  } catch (e) {
-    field.focus();
-    field.select();
-
-    const ok = document.execCommand('copy');
-
-    status.textContent = ok
-      ? 'Intro message copied. Personalize it before sending.'
-      : 'Select the message and copy it manually.';
-  }
-});
-</script>
-
+          status.textContent = copied
+            ? "Message copied! Feel free to personalize it before sharing."
+            : "Select the message above and copy it manually.";
+        }
+      }
+    );
+  </script>
 </body>
 </html>
