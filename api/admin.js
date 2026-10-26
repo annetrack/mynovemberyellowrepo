@@ -1,299 +1,448 @@
-'use strict';
+ 
+const crypto = require("crypto");
 
-const safe = (value, max = 500) => String(value ?? '').trim().slice(0, max);
-const json = (res, status, body) => res.status(status).json(body);
+const PAYMENT_METHODS = new Set(["gcash", "gotyme", "bpi", "paypal"]);
+const ALLOWED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+]);
 
-async function supa(path, key, options = {}) {
-  const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+const safe = (value, max = 500) =>
+  String(value ?? "").trim().slice(0, max);
+
+function makeOrderRef() {
+  return (
+    "DA-" +
+    new Date().toISOString().slice(0, 10).replace(/-/g, "") +
+    "-" +
+    crypto.randomBytes(3).toString("hex").toUpperCase()
+  );
+}
+
+function config() {
+  const base = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!base || !key) {
+    throw new Error("Supabase server configuration is missing.");
+  }
+
+  return { base, key };
+}
+
+async function supa(path, options = {}) {
+  const { base, key } = config();
+
   return fetch(`${base}${path}`, {
     ...options,
     headers: {
       apikey: key,
       Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       ...(options.headers || {}),
     },
   });
 }
 
-async function readJson(response) {
-  const text = await response.text();
-  if (!text) return null;
-  try { return JSON.parse(text); } catch { return { message: text }; }
+async function readResponse(response) {
+  return response.json().catch(() => ({}));
 }
 
-function fullName(order) {
-  return [order.first_name, order.last_name].map(v => safe(v, 100)).filter(Boolean).join(' ');
-}
+async function insertRow(table, data) {
+  const response = await supa(`/rest/v1/${table}`, {
+    method: "POST",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify(data),
+  });
 
-function templateForStatus(status) {
-  // Configure these as Vercel Environment Variables using the numeric Brevo
-  // template IDs shown in Brevo (not the template's position in a list).
-  const map = {
-    paid: process.env.BREVO_PAID_TEMPLATE_ID,
-    rejected: process.env.BREVO_REJECTED_TEMPLATE_ID,
-  };
-  const raw = map[status];
-  if (!raw) return null;
-  const id = Number(raw);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
-
-function statusEventType(status) {
-  return `status_${status}`;
-}
-
-async function recordEmailEvent(key, order, status, outcome, messageId = null, errorMessage = null) {
-  try {
-    const response = await supa('/rest/v1/email_events', key, {
-      method: 'POST',
-      headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({
-        order_id: order.id,
-        event_type: statusEventType(status),
-        recipient: order.email,
-        provider_message_id: messageId,
-        outcome: safe(errorMessage ? `${outcome}: ${errorMessage}` : outcome, 500),
-      }),
-    });
-    if (!response.ok) {
-      console.error('Could not record email event:', response.status, await response.text());
-    }
-  } catch (error) {
-    // Do not roll back an already-saved order just because logging failed.
-    console.error('Email-event logging failed:', error.message);
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`${table} insert failed (${response.status}): ${detail}`);
   }
 }
 
-async function sendStatusTemplate(key, order, status) {
+function htmlEscape(value) {
+  return String(value ?? "").replace(/[&<>\"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
+  })[character]);
+}
+
+async function sendConfirmationEmail(order) {
   const apiKey = process.env.BREVO_API_KEY;
   const senderEmail = process.env.BREVO_SENDER_EMAIL;
-  const templateId = templateForStatus(status);
-
-  if (!apiKey || !senderEmail || !templateId) {
-    const reason = !apiKey
-      ? 'BREVO_API_KEY is missing'
-      : !senderEmail
-        ? 'BREVO_SENDER_EMAIL is missing'
-        : `Brevo template ID for status "${status}" is missing or invalid`;
-    await recordEmailEvent(key, order, status, 'failed', null, reason);
-    return { sent: false, reason };
+  if (!apiKey || !senderEmail) {
+    return { sent: false, reason: "missing_brevo_api_key_or_sender_email" };
   }
 
-  const amount = `PHP ${Number(order.amount_php || 0).toLocaleString('en-PH', {
+  const amount = Number(order.amount_php).toLocaleString("en-PH", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })}`;
+  });
+  const customerName = [order.first_name, order.last_name].filter(Boolean).join(" ") || order.email;
+  const orderType = order.checkout_type === "support"
+    ? "Support"
+    : order.checkout_type === "products"
+      ? "Products"
+      : order.checkout_type === "product"
+        ? "Product"
+        : safe(order.checkout_type, 80);
 
-  const params = {
-    first_name: safe(order.first_name, 100),
-    customer_name: fullName(order) || safe(order.email, 254),
-    order_reference: safe(order.order_ref, 100),
-    amount,
-    payment_method: safe(order.payment_method, 30).toUpperCase(),
-    status,
-    admin_note: safe(order.admin_notes, 1000),
-    product_name: safe(order.product_name, 200),
-  };
+  // Preserve the existing Order Received email. The Paid and Rejected emails
+  // use their separate Brevo templates in api/admin.js.
+  const htmlContent = `<div style="font-family:Arial,sans-serif;color:#35291f;line-height:1.6"><h2>Thank you. Your order is in.</h2><p>Hi ${htmlEscape(customerName)},</p><p>We’ve received your checkout and it is awaiting manual payment verification.</p><p><strong>Reference:</strong> ${htmlEscape(order.order_ref)}<br><strong>Item:</strong> ${htmlEscape(order.product_name || orderType)}<br><strong>Amount:</strong> PHP ${amount}<br><strong>Payment method:</strong> ${htmlEscape(safe(order.payment_method, 20).toUpperCase())}</p><p>This email is not payment confirmation. We’ll update you after reviewing the payment.</p><p>Thank you for supporting Digitally Anne! 💛</p><p>Warmly,<br>Anne<br>Digitally Anne</p></div>`;
 
   try {
-    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
       headers: {
-        'api-key': apiKey,
-        'Content-Type': 'application/json',
-        accept: 'application/json',
+        "api-key": apiKey,
+        "Content-Type": "application/json",
+        accept: "application/json",
       },
       body: JSON.stringify({
-        sender: {
-          email: senderEmail,
-          name: process.env.BREVO_SENDER_NAME || 'Digitally Anne',
-        },
-        to: [{ email: order.email, name: fullName(order) || order.email }],
-        templateId,
-        params,
+        sender: { email: senderEmail, name: process.env.BREVO_SENDER_NAME || "Digitally Anne" },
+        to: [{ email: order.email, name: customerName }],
+        subject: `Order received · ${safe(order.order_ref, 100)}`,
+        htmlContent,
       }),
     });
-
-    const result = await readJson(response);
+    const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const reason = `Brevo HTTP ${response.status}: ${safe(result?.message || result?.code || 'send failed', 300)}`;
-      console.error('Brevo status email failed:', reason);
-      await recordEmailEvent(key, order, status, 'failed', null, reason);
-      return { sent: false, reason };
+      console.error("Brevo order-received email failed:", response.status, result);
+      return { sent: false, reason: `brevo_http_${response.status}` };
     }
-
-    const messageId = result?.messageId || null;
-    await recordEmailEvent(key, order, status, 'sent', messageId);
-    return { sent: true, messageId };
+    return { sent: true, messageId: result.messageId || null };
   } catch (error) {
-    console.error('Brevo request failed:', error.message);
-    await recordEmailEvent(key, order, status, 'failed', null, error.message);
-    return { sent: false, reason: 'Brevo request failed' };
+    console.error("Brevo order-received request failed:", error.message);
+    return { sent: false, reason: "brevo_request_failed" };
   }
 }
 
-module.exports = async (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') return json(res, 405, { error: 'POST only' });
+async function recordEmailEvent(orderId, recipient, mailResult) {
+  try {
+    await insertRow("email_events", {
+      order_id: orderId,
+      event_type: "order_received",
+      recipient,
+      provider_message_id: mailResult.messageId || null,
+      outcome: mailResult.sent
+        ? "sent"
+        : `not_sent_${safe(mailResult.reason || "unknown", 100)}`,
+    });
+  } catch (error) {
+    console.error("Email event logging failed:", error.message);
+  }
+}
 
-  const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !serviceKey) { console.error('Admin API is missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY.'); return json(res, 500, { error: 'The admin backend is not configured for this deployment. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel for the environment you are testing, then redeploy.' }); }
+module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
 
-  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  if (!token) return json(res, 401, { error: 'Sign in required' });
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed." });
+  }
+
+  let base;
+  let key;
 
   try {
-    const who = await fetch(`${base}/auth/v1/user`, {
-      headers: {
-        apikey: process.env.SUPABASE_ANON_KEY || serviceKey,
-        Authorization: `Bearer ${token}`,
-      },
+    ({ base, key } = config());
+  } catch {
+    console.error("Checkout storage is not configured: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing.");
+    return res.status(500).json({
+      error: "Checkout storage is not configured for this deployment. In Vercel, set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for the Preview or Production environment you are testing, then redeploy.",
     });
-    if (!who.ok) return json(res, 401, { error: 'Session expired' });
-    const user = await who.json();
+  }
 
-    const adminResponse = await supa(
-      `/rest/v1/admin_profiles?select=user_id&user_id=eq.${encodeURIComponent(user.id)}&limit=1`,
-      serviceKey,
-    );
-    const admins = await readJson(adminResponse);
-    if (!adminResponse.ok || !Array.isArray(admins) || !admins.length) {
-      return json(res, 403, { error: 'Admin access not granted. Add your authenticated user to admin_profiles.' });
-    }
+  let proofPath = null;
+  let orderSaved = false;
 
+  try {
     const body = req.body || {};
-    const action = safe(body.action, 40);
+    const first = safe(body.first_name, 100);
+    const last = safe(body.last_name, 100);
+    const email = safe(body.email, 254).toLowerCase();
+    const method = safe(body.payment_method, 20).toLowerCase();
 
-    if (action === 'orders') {
-      const response = await supa('/rest/v1/orders?select=*&order=created_at.desc&limit=200', serviceKey);
-      return json(res, response.status, await readJson(response));
+    if (!first) {
+      return res.status(400).json({ error: "Please enter your first name." });
     }
 
-    if (action === 'products') {
-      const response = await supa('/rest/v1/products?select=*&order=created_at.desc', serviceKey);
-      return json(res, response.status, await readJson(response));
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
     }
 
-    if (action === 'save_product') {
-      const input = body.product || {};
-      const product = {
-        slug: safe(input.slug, 100).toLowerCase().replace(/[^a-z0-9-]/g, '-'),
-        name: safe(input.name, 150),
-        description: safe(input.description, 3000),
-        price_php: Number(input.price_php),
-        image_url: safe(input.image_url, 1000) || null,
-        published: !!input.published,
-        archived: !!input.archived,
-        updated_at: new Date().toISOString(),
-      };
-      if (!product.name || !product.slug || !Number.isFinite(product.price_php) || product.price_php < 0) {
-        return json(res, 400, { error: 'Name, slug and valid price are required' });
-      }
-      let path = '/rest/v1/products';
-      let method = 'POST';
-      if (input.id) {
-        path += `?id=eq.${encodeURIComponent(input.id)}`;
-        method = 'PATCH';
-      }
-      const response = await supa(path, serviceKey, {
-        method,
-        headers: { Prefer: 'return=representation' },
-        body: JSON.stringify(product),
-      });
-      return json(res, response.status, await readJson(response));
+    if (!PAYMENT_METHODS.has(method)) {
+      return res.status(400).json({ error: "Choose a supported payment method." });
     }
 
-    if (action === 'update_status') {
-      const id = safe(body.id, 60);
-      const status = safe(body.status, 30);
-      const note = safe(body.note, 1000);
-      const allowedStatuses = ['received', 'paid', 'rejected'];
-      if (!id || !allowedStatuses.includes(status)) return json(res, 400, { error: 'Invalid order ID or status' });
+    let amount = Number(body.amount);
+    let productId = null;
+    let productName = "Support Anne";
+    let checkoutType = "support";
+    let items = [];
 
-      const oldResponse = await supa(
-        `/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=*`,
-        serviceKey,
+    const requestedIds = Array.isArray(body.product_ids)
+      ? [...new Set(body.product_ids.map((id) => safe(id, 60)))]
+      : [];
+
+    if (requestedIds.length > 30) {
+      return res.status(400).json({ error: "Please select fewer products." });
+    }
+
+    if (requestedIds.length) {
+      const ids = requestedIds.map(encodeURIComponent).join(",");
+      const response = await supa(
+        `/rest/v1/products?select=id,name,price_php&published=eq.true&archived=eq.false&id=in.(${ids})`
       );
-      const oldOrders = await readJson(oldResponse);
-      if (!oldResponse.ok) return json(res, oldResponse.status, oldOrders);
-      if (!Array.isArray(oldOrders) || !oldOrders.length) return json(res, 404, { error: 'Order not found' });
-      const oldOrder = oldOrders[0];
-      const statusChanged = oldOrder.status !== status;
+      const products = await readResponse(response);
 
-      const updateResponse = await supa(
-        `/rest/v1/orders?id=eq.${encodeURIComponent(id)}`,
-        serviceKey,
-        {
-          method: 'PATCH',
-          headers: { Prefer: 'return=representation' },
-          body: JSON.stringify({ status, admin_notes: note, updated_at: new Date().toISOString() }),
-        },
-      );
-      const updatedRows = await readJson(updateResponse);
-      if (!updateResponse.ok) return json(res, updateResponse.status, updatedRows);
-      const updatedOrder = Array.isArray(updatedRows) ? updatedRows[0] : null;
-      if (!updatedOrder) return json(res, 500, { error: 'Order status was not returned after update' });
-
-      if (statusChanged) {
-        const historyResponse = await supa('/rest/v1/order_status_history', serviceKey, {
-          method: 'POST',
-          headers: { Prefer: 'return=minimal' },
-          body: JSON.stringify({
-            order_id: id,
-            old_status: oldOrder.status,
-            new_status: status,
-            note,
-            changed_by: user.email || null,
-          }),
+      if (!response.ok || !Array.isArray(products) || products.length !== requestedIds.length) {
+        return res.status(400).json({
+          error: "One or more selected products are unavailable. Please refresh the catalogue.",
         });
-        if (!historyResponse.ok) console.error('Status history write failed:', historyResponse.status, await historyResponse.text());
       }
 
-      // Send only when the status actually transitions into one of these states.
-      // Initial checkout confirmation remains handled by api/submit-checkout.js.
-      let email = { sent: false, skipped: true, reason: 'No email configured for this status transition' };
-      const emailStatuses = ['paid', 'rejected'];
-      if (statusChanged && emailStatuses.includes(status)) {
-        email = await sendStatusTemplate(serviceKey, updatedOrder, status);
+      items = products.map((product) => ({
+        product_id: product.id,
+        product_name: product.name,
+        quantity: 1,
+        unit_price_php: Number(product.price_php),
+      }));
+
+      amount = items.reduce((sum, item) => sum + item.unit_price_php, 0);
+      productId = items.length === 1 ? items[0].product_id : null;
+      productName = items.map((item) => item.product_name).join(", ").slice(0, 500);
+      checkoutType = "products";
+    } else if (body.product_id || body.product_slug) {
+      const filter = body.product_id
+        ? `id=eq.${encodeURIComponent(safe(body.product_id, 60))}`
+        : `slug=eq.${encodeURIComponent(safe(body.product_slug, 100).toLowerCase())}`;
+
+      const response = await supa(
+        `/rest/v1/products?select=id,name,price_php&published=eq.true&archived=eq.false&${filter}&limit=1`
+      );
+      const products = await readResponse(response);
+
+      if (!response.ok || !Array.isArray(products) || !products.length) {
+        return res.status(400).json({
+          error: "This product is unavailable or no longer published.",
+        });
       }
 
-      return json(res, 200, {
-        ok: true,
-        order: updatedOrder,
-        email,
-        message: email.sent
-          ? 'Order updated and status email accepted by Brevo.'
-          : email.skipped
-            ? 'Order updated. No status email was triggered.'
-            : 'Order updated, but the status email failed. Check email_events and Vercel logs.',
+      const product = products[0];
+      productId = product.id;
+      productName = product.name;
+      amount = Number(product.price_php);
+      items = [{
+        product_id: product.id,
+        product_name: product.name,
+        quantity: 1,
+        unit_price_php: amount,
+      }];
+      checkoutType = "product";
+    }
+
+    if (!Number.isFinite(amount) || amount < 1 || amount > 10000000) {
+      return res.status(400).json({ error: "Enter a valid amount." });
+    }
+
+    if (method !== "paypal" && !(body.proof_file && body.proof_file.data)) {
+      return res.status(400).json({
+        error: "Please attach your payment proof before submitting.",
       });
     }
 
-    if (action === 'proof_url') {
-      const id = safe(body.id, 60);
-      const response = await supa(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=proof_path`, serviceKey);
-      const rows = await readJson(response);
-      if (!response.ok) return json(res, response.status, rows);
-      if (!Array.isArray(rows) || !rows.length || !rows[0].proof_path) {
-        return json(res, 404, { error: 'No proof file attached' });
-      }
-      const signed = await fetch(`${base}/storage/v1/object/sign/payment-proofs/${rows[0].proof_path}`, {
-        method: 'POST',
-        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ expiresIn: 120 }),
-      });
-      const data = await readJson(signed);
-      if (!signed.ok) return json(res, 502, { error: 'Could not create private proof link' });
-      return json(res, 200, {
-        url: `${base}/storage/v1${String(data.signedURL || '').startsWith('/') ? data.signedURL : `/${data.signedURL}`}`,
+    if (method === "paypal" && !body.paypal_confirmed) {
+      return res.status(400).json({
+        error: "Confirm that you completed your PayPal payment.",
       });
     }
 
-    return json(res, 400, { error: 'Unknown admin action' });
+    const orderRef = makeOrderRef();
+    const proof = body.proof_file;
+
+    if (proof && proof.data) {
+      const mime = String(proof.type || "");
+
+      if (!ALLOWED_MIME_TYPES.has(mime)) {
+        return res.status(400).json({
+          error: "Upload a JPG, PNG, WebP, or PDF proof file.",
+        });
+      }
+
+      const raw = Buffer.from(String(proof.data), "base64");
+
+      if (!raw.length || raw.length > 3 * 1024 * 1024) {
+        return res.status(413).json({
+          error: "Proof file must be 3 MB or smaller.",
+        });
+      }
+
+      const extension = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+        "application/pdf": "pdf",
+      }[mime];
+
+      proofPath = `${orderRef}/${crypto.randomBytes(12).toString("hex")}.${extension}`;
+
+      const upload = await fetch(
+        `${base}/storage/v1/object/payment-proofs/${proofPath}`,
+        {
+          method: "POST",
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+            "Content-Type": mime,
+            "x-upsert": "false",
+          },
+          body: raw,
+        }
+      );
+
+      if (!upload.ok) {
+        console.error("Proof upload failed:", upload.status, await upload.text());
+        return res.status(502).json({
+          error: "Could not securely store your payment proof. Please try again.",
+        });
+      }
+    }
+
+    const now = new Date().toISOString();
+    const order = {
+      order_ref: orderRef,
+      first_name: first,
+      last_name: last,
+      email,
+      phone: safe(body.phone, 50) || null,
+      checkout_type: checkoutType,
+      product_id: productId,
+      product_name: productName,
+      payment_method: method,
+      amount_php: amount,
+      paypal_transaction_id:
+        method === "paypal" ? safe(body.paypal_transaction_id, 150) || null : null,
+      proof_path: proofPath,
+      status: "received",
+      created_at: now,
+      updated_at: now,
+    };
+
+    const orderResponse = await supa("/rest/v1/orders", {
+      method: "POST",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify(order),
+    });
+
+    const inserted = await readResponse(orderResponse);
+
+    if (!orderResponse.ok) {
+      console.error("Order insert failed:", orderResponse.status, inserted);
+
+      if (proofPath) {
+        await fetch(`${base}/storage/v1/object/payment-proofs/${proofPath}`, {
+          method: "DELETE",
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+          },
+        }).catch(() => {});
+      }
+
+      return res.status(502).json({
+        error: "Could not save your order. Please try again.",
+      });
+    }
+
+    const savedOrder = Array.isArray(inserted) ? inserted[0] : inserted;
+
+    if (!savedOrder || !savedOrder.id) {
+      console.error("Order response did not include an order ID.");
+      return res.status(502).json({
+        error: "Order saving could not be confirmed. Please contact support before trying again.",
+      });
+    }
+
+    orderSaved = true;
+    const warnings = [];
+
+    // The order is saved. Log any follow-up failures without asking the customer
+    // to resubmit and accidentally create a duplicate order.
+    try {
+      if (items.length) {
+        await insertRow(
+          "order_items",
+          items.map((item) => ({ ...item, order_id: savedOrder.id }))
+        );
+      }
+    } catch (error) {
+      console.error("Order items write failed:", error.message);
+      warnings.push("order_items");
+    }
+
+    try {
+      await insertRow("payment_submissions", {
+        order_id: savedOrder.id,
+        payment_method: method,
+        proof_path: proofPath,
+        transaction_id: order.paypal_transaction_id,
+      });
+    } catch (error) {
+      console.error("Payment submission write failed:", error.message);
+      warnings.push("payment_submissions");
+    }
+
+    try {
+      await insertRow("order_status_history", {
+        order_id: savedOrder.id,
+        old_status: null,
+        new_status: "received",
+        note: "Checkout submitted by customer; payment proof awaiting manual review.",
+        changed_by: "system",
+      });
+    } catch (error) {
+      console.error("Order status history write failed:", error.message);
+      warnings.push("order_status_history");
+    }
+
+    const mailResult = await sendConfirmationEmail(order);
+    await recordEmailEvent(savedOrder.id, email, mailResult);
+
+    if (!mailResult.sent) {
+      warnings.push("confirmation_email");
+    }
+
+    return res.status(201).json({
+      ok: true,
+      order_ref: orderRef,
+      status: "received",
+      email_sent: mailResult.sent,
+      warnings,
+      message: mailResult.sent
+        ? "Your order was received. Check your email for confirmation."
+        : "Your order was received, but the confirmation email could not be sent. Please save your order reference.",
+    });
   } catch (error) {
-    console.error('Admin API failed:', error);
-    return json(res, 500, { error: 'Admin request failed' });
+    console.error("Checkout error:", error.message);
+
+    if (!orderSaved && proofPath) {
+      await fetch(`${base}/storage/v1/object/payment-proofs/${proofPath}`, {
+        method: "DELETE",
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+        },
+      }).catch(() => {});
+    }
+
+    return res.status(500).json({
+      error: orderSaved
+        ? "Your order may already be saved. Please contact support with your order reference rather than submitting again."
+        : "Something went wrong while submitting your checkout.",
+    });
   }
 };
