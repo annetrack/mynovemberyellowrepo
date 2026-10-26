@@ -14,7 +14,7 @@ const safe = (value, max = 500) =>
 
 function makeOrderRef() {
   return (
-    "DA-" +
+    "Ref # " +
     new Date().toISOString().slice(0, 10).replace(/-/g, "") +
     "-" +
     crypto.randomBytes(3).toString("hex").toUpperCase()
@@ -89,7 +89,7 @@ async function sendConfirmationEmail(order) {
         ? "Product"
         : safe(order.checkout_type, 80);
 
-  // Preserve the existing Order Received email. The Paid and Rejected emails
+  // Preserve the existing Moolah received  🎉email. The Paid and Rejected emails
   // use their separate Brevo templates in api/admin.js.
   const htmlContent = `<div style="font-family:Arial,sans-serif;color:#35291f;line-height:1.6"><h2>Thank you. Your order is in.</h2><p>Hi ${htmlEscape(customerName)},</p><p>We’ve received your checkout and it is awaiting manual payment verification.</p><p><strong>Reference:</strong> ${htmlEscape(order.order_ref)}<br><strong>Item:</strong> ${htmlEscape(order.product_name || orderType)}<br><strong>Amount:</strong> PHP ${amount}<br><strong>Payment method:</strong> ${htmlEscape(safe(order.payment_method, 20).toUpperCase())}</p><p>This email is not payment confirmation. We’ll update you after reviewing the payment.</p><p>Thank you for supporting Digitally Anne! 💛</p><p>Warmly,<br>Anne<br>Digitally Anne</p></div>`;
 
@@ -104,7 +104,7 @@ async function sendConfirmationEmail(order) {
       body: JSON.stringify({
         sender: { email: senderEmail, name: process.env.BREVO_SENDER_NAME || "Digitally Anne" },
         to: [{ email: order.email, name: customerName }],
-        subject: `Order received · ${safe(order.order_ref, 100)}`,
+        subject: `Moolah received  🎉· ${safe(order.order_ref, 100)}`,
         htmlContent,
       }),
     });
