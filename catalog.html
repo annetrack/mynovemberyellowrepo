@@ -1,3 +1,661 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Products & Services · Digitally Anne</title><link rel="stylesheet" href="/assets/styles.css"></head><body><header class="wrap topbar"><a class="brand" href="/"><span class="brand-mark">A</span><span>Digitally Anne<small>Products &amp; services</small></span></a><a class="back" href="/">← Back</a></header><main class="wrap page-shell" style="max-width:1120px"><div class="eyebrow">Choose what you need</div><h1 class="page-title">Products &amp; services</h1><p class="lead">Select one or more items. Your order summary updates as you go.</p><div class="catalog-layout"><section id="items" class="catalog-items"><div class="empty-state">Loading published offerings…</div></section><aside class="summary-card"><h2>Your selection</h2><div id="summaryItems" class="summary-items"><p class="help">Select an item to start your summary.</p></div><div class="summary-total"><span>Total</span><strong id="total">₱0.00</strong></div><button id="continue" style="width:100%;margin-top:18px" disabled>Continue to checkout ↗</button><p class="help" style="margin-bottom:0">Payment is reviewed manually after submission.</p></aside></div></main><footer class="wrap footer"><span>© <span id="year"></span> Digitally Anne</span><span>Clear details. Straightforward checkout.</span></footer><script>
-const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});let products=[],selected=new Set();$('year').textContent=new Date().getFullYear();function renderSummary(){const chosen=products.filter(p=>selected.has(p.id));$('summaryItems').innerHTML=chosen.length?chosen.map(p=>`<div class="summary-item"><span>${esc(p.name)}</span><strong>${money(p.price_php)}</strong></div>`).join(''):'<p class="help">Select an item to start your summary.</p>';$('total').textContent=money(chosen.reduce((s,p)=>s+Number(p.price_php),0));$('continue').disabled=!chosen.length;document.querySelectorAll('.select-card').forEach(c=>c.classList.toggle('selected',selected.has(c.dataset.id)))}function renderProducts(){if(!products.length){$('items').innerHTML='<div class="empty-state"><h3>No offerings published yet</h3><p>Products and services will appear here when they are ready.</p></div>';return}$('items').innerHTML=products.map(p=>`<article class="select-card" data-id="${esc(p.id)}"><div class="product-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}">`:`<div class="placeholder">${esc(p.name)}</div>`}</div><div class="product-body"><h3>${esc(p.name)}</h3><p>${esc(p.description||'A Digitally Anne offering.')}</p><div class="select-row"><label><input type="checkbox" data-select="${esc(p.id)}"> Add item</label><strong class="price" style="margin:0">${money(p.price_php)}</strong></div></div></article>`).join('');document.querySelectorAll('[data-select]').forEach(el=>el.onchange=()=>{el.checked?selected.add(el.dataset.select):selected.delete(el.dataset.select);renderSummary()})}fetch('/api/products').then(async r=>{const raw=await r.text();let d={};try{d=raw?JSON.parse(raw):{}}catch{throw Error(`Invalid catalogue response (HTTP ${r.status}). Check the Vercel API deployment.`)}if(!r.ok)throw Error(d.error||`Catalogue request failed (HTTP ${r.status}).`);return d}).then(d=>{products=Array.isArray(d)?d:[];renderProducts();renderSummary()}).catch(err=>{$('items').innerHTML=`<div class="empty-state">${esc(err.message||'The catalogue is temporarily unavailable. Please try again later.')}</div>`});$('continue').onclick=()=>{const cart=products.filter(p=>selected.has(p.id)).map(p=>({id:p.id,slug:p.slug,name:p.name,price_php:Number(p.price_php)}));if(!cart.length)return;sessionStorage.setItem('daCheckoutCart',JSON.stringify(cart));sessionStorage.removeItem('daCheckoutDetails');location.href='/checkout.html?type=cart'};
-</script></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products & Services | Digitally Anne</title>
+
+  <link rel="stylesheet" href="/assets/styles.css">
+
+  <style>
+    /* Product cards: preserve the existing catalogue design */
+    .select-card {
+      cursor: pointer;
+    }
+
+    /* Product details modal */
+    .product-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(25, 20, 15, 0.65);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    .product-modal-backdrop[hidden] {
+      display: none !important;
+    }
+
+    .product-modal-dialog {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: min(760px, 100%);
+      max-height: min(88vh, 900px);
+      max-height: min(88dvh, 900px);
+      overflow: hidden;
+      background: #fffdf8;
+      color: #29251f;
+      border-radius: 20px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.25);
+      animation: modalAppear 0.18s ease-out;
+    }
+
+    .product-modal-header {
+      position: relative;
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 24px 16px;
+      border-bottom: 1px solid #eee7dc;
+    }
+
+    .product-modal-heading {
+      margin: 0;
+      padding-right: 8px;
+      font-size: clamp(1.25rem, 3vw, 1.75rem);
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .product-modal-close {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border: 1px solid #e8dfd1;
+      border-radius: 50%;
+      background: #fff;
+      color: #29251f;
+      font-size: 28px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .product-modal-close:hover {
+      background: #fff0c7;
+    }
+
+    .product-modal-close:focus-visible {
+      outline: 3px solid #d7a62b;
+      outline-offset: 3px;
+    }
+
+    .product-modal-body {
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 24px;
+    }
+
+    .product-modal-image {
+      display: block;
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      margin: 0 auto 24px;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .product-modal-price {
+      margin: 0 0 20px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #785600;
+    }
+
+    .product-modal-description {
+      font-size: 1rem;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    .product-modal-description p {
+      margin: 0 0 16px;
+    }
+
+    .product-modal-description h3,
+    .product-modal-description h4 {
+      margin: 24px 0 10px;
+      line-height: 1.4;
+    }
+
+    .product-modal-description ul,
+    .product-modal-description ol {
+      padding-left: 24px;
+      margin: 10px 0 20px;
+    }
+
+    .product-modal-description li {
+      margin-bottom: 8px;
+    }
+
+    .product-modal-description a {
+      overflow-wrap: anywhere;
+    }
+
+    .product-modal-footer {
+      flex-shrink: 0;
+      padding: 16px 24px;
+      border-top: 1px solid #eee7dc;
+      background: #fffdf8;
+    }
+
+    .product-modal-select {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .product-modal-select input {
+      width: 18px;
+      height: 18px;
+      accent-color: #c99a18;
+      cursor: pointer;
+    }
+
+    body.product-modal-open {
+      overflow: hidden;
+    }
+
+    @keyframes modalAppear {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .product-modal-backdrop {
+        padding: 10px;
+        align-items: center;
+      }
+
+      .product-modal-dialog {
+        width: 100%;
+        max-height: 92vh;
+        max-height: 92dvh;
+        border-radius: 16px;
+      }
+
+      .product-modal-header {
+        padding: 16px 16px 12px;
+      }
+
+      .product-modal-close {
+        width: 38px;
+        height: 38px;
+      }
+
+      .product-modal-body {
+        padding: 18px 16px;
+      }
+
+      .product-modal-image {
+        max-height: 250px;
+        margin-bottom: 18px;
+      }
+
+      .product-modal-footer {
+        padding: 14px 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .product-modal-dialog {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <a href="/" aria-label="Digitally Anne home">Digitally Anne</a>
+    <a href="/">Back</a>
+  </header>
+
+  <main>
+    <section>
+      <h1>Products & Services</h1>
+      <p>Explore the products and services available from Digitally Anne.</p>
+    </section>
+
+    <section id="items" aria-label="Available products">
+      <p id="loadingMessage">Loading products...</p>
+    </section>
+
+    <section id="orderSummary" aria-label="Your order">
+      <h2>Your Selection</h2>
+      <div id="summaryItems">
+        <p>No items selected yet.</p>
+      </div>
+
+      <p>Total: <strong id="total">₱0.00</strong></p>
+
+      <button id="continue" type="button" disabled>
+        Continue to Checkout
+      </button>
+    </section>
+  </main>
+
+  <!-- Product details modal -->
+  <div
+    id="productModal"
+    class="product-modal-backdrop"
+    hidden
+  >
+    <section
+      class="product-modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="productModalTitle"
+      tabindex="-1"
+    >
+      <div class="product-modal-header">
+        <h2 id="productModalTitle" class="product-modal-heading">
+          Product details
+        </h2>
+
+        <button
+          id="closeProductModal"
+          class="product-modal-close"
+          type="button"
+          aria-label="Close product details"
+        >×</button>
+      </div>
+
+      <div id="productModalBody" class="product-modal-body"></div>
+
+      <div class="product-modal-footer">
+        <label class="product-modal-select">
+          <input id="modalProductCheckbox" type="checkbox">
+          <span id="modalCheckboxLabel">Add this item to my selection</span>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const itemsContainer = document.getElementById("items");
+    const summaryItems = document.getElementById("summaryItems");
+    const totalElement = document.getElementById("total");
+    const continueButton = document.getElementById("continue");
+
+    const modal = document.getElementById("productModal");
+    const modalDialog = modal.querySelector(".product-modal-dialog");
+    const modalTitle = document.getElementById("productModalTitle");
+    const modalBody = document.getElementById("productModalBody");
+    const modalCloseButton = document.getElementById("closeProductModal");
+    const modalCheckbox = document.getElementById("modalProductCheckbox");
+
+    const selected = new Set();
+    const productsById = new Map();
+
+    let activeProductId = null;
+    let previousFocus = null;
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[character]);
+    }
+
+    function formatPrice(value) {
+      const amount = Number(value);
+      return Number.isFinite(amount)
+        ? amount.toLocaleString("en-PH", {
+            style: "currency",
+            currency: "PHP"
+          })
+        : "Price available upon request";
+    }
+
+    function getProductId(product) {
+      return String(product.id);
+    }
+
+    /*
+     * The card HTML below retains the existing catalogue structure:
+     * image, title, short description, checkbox and price.
+     * Keep these existing classes to preserve the current card styling.
+     */
+    function renderProduct(product) {
+      const id = getProductId(product);
+      productsById.set(id, product);
+
+      const imageHTML = product.image_url
+        ? `
+          <img
+            class="product-image"
+            src="${escapeHTML(product.image_url)}"
+            alt="${escapeHTML(product.name || "Product image")}"
+            loading="lazy"
+          >
+        `
+        : "";
+
+      return `
+        <article
+          class="select-card"
+          data-id="${escapeHTML(id)}"
+          tabindex="0"
+          aria-label="View details for ${escapeHTML(product.name)}"
+        >
+          ${imageHTML}
+
+          <div class="product-body">
+            <h3>${escapeHTML(product.name)}</h3>
+
+            <p>${escapeHTML(product.description || "")}</p>
+
+            <label>
+              <input
+                type="checkbox"
+                data-select
+                data-id="${escapeHTML(id)}"
+                aria-label="Select ${escapeHTML(product.name)}"
+              >
+              Add item
+            </label>
+
+            <p class="product-price">
+              ${escapeHTML(formatPrice(product.price_php))}
+            </p>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderProducts(products) {
+      itemsContainer.innerHTML = "";
+
+      if (!Array.isArray(products) || products.length === 0) {
+        itemsContainer.innerHTML = "<p>No products are available right now.</p>";
+        return;
+      }
+
+      itemsContainer.innerHTML = products.map(renderProduct).join("");
+    }
+
+    function renderSummary() {
+      const chosenProducts = [...selected]
+        .map(id => productsById.get(id))
+        .filter(Boolean);
+
+      if (chosenProducts.length === 0) {
+        summaryItems.innerHTML = "<p>No items selected yet.</p>";
+      } else {
+        summaryItems.innerHTML = chosenProducts.map(product => `
+          <div class="summary-item">
+            <span>${escapeHTML(product.name)}</span>
+            <span>${escapeHTML(formatPrice(product.price_php))}</span>
+          </div>
+        `).join("");
+      }
+
+      const total = chosenProducts.reduce((sum, product) => {
+        const price = Number(product.price_php);
+        return sum + (Number.isFinite(price) ? price : 0);
+      }, 0);
+
+      totalElement.textContent = formatPrice(total);
+      continueButton.disabled = chosenProducts.length === 0;
+
+      // Keep the catalogue checkboxes and modal checkbox synchronized.
+      document.querySelectorAll("[data-select]").forEach(checkbox => {
+        checkbox.checked = selected.has(String(checkbox.dataset.id));
+      });
+
+      if (activeProductId !== null) {
+        modalCheckbox.checked = selected.has(activeProductId);
+      }
+    }
+
+    function toggleProduct(id, isSelected) {
+      if (isSelected) {
+        selected.add(id);
+      } else {
+        selected.delete(id);
+      }
+
+      renderSummary();
+    }
+
+    /*
+     * Supports optional detail fields if the products API provides them.
+     * Existing products that only have a description will still work.
+     */
+    function renderDetailValue(value) {
+      if (value == null || value === "") return "";
+
+      if (Array.isArray(value)) {
+        const items = value.map(item => {
+          if (typeof item === "string" || typeof item === "number") {
+            return `<li>${escapeHTML(item)}</li>`;
+          }
+
+          if (item && typeof item === "object") {
+            const text = item.name || item.title || item.description || "";
+            return text ? `<li>${escapeHTML(text)}</li>` : "";
+          }
+
+          return "";
+        }).join("");
+
+        return items ? `<ul>${items}</ul>` : "";
+      }
+
+      if (typeof value === "object") {
+        return renderDetailValue(
+          value.description || value.text || value.content || value.items
+        );
+      }
+
+      // Plain text only: escape HTML and preserve line breaks.
+      return `<p>${escapeHTML(value).replace(/\r?\n/g, "<br>")}</p>`;
+    }
+
+    function openProductModal(id, triggerElement) {
+      const product = productsById.get(id);
+      if (!product) return;
+
+      activeProductId = id;
+      previousFocus = triggerElement || document.activeElement;
+
+      modalTitle.textContent = product.name || "Product details";
+
+      const imageHTML = product.image_url
+        ? `
+          <img
+            class="product-modal-image"
+            src="${escapeHTML(product.image_url)}"
+            alt="${escapeHTML(product.name || "Product image")}"
+          >
+        `
+        : "";
+
+      let detailsHTML = renderDetailValue(
+        product.long_description || product.full_description
+      );
+
+      if (!detailsHTML) {
+        detailsHTML = renderDetailValue(product.description);
+      }
+
+      const optionalSections = [
+        ["What's included", product.features || product.includes],
+        ["Deliverables", product.deliverables],
+        ["How it works", product.process || product.how_it_works],
+        ["Additional details", product.details]
+      ];
+
+      optionalSections.forEach(([heading, value]) => {
+        const content = renderDetailValue(value);
+        if (content) {
+          detailsHTML += `
+            <h3>${escapeHTML(heading)}</h3>
+            ${content}
+          `;
+        }
+      });
+
+      modalBody.innerHTML = `
+        ${imageHTML}
+        <p class="product-modal-price">
+          ${escapeHTML(formatPrice(product.price_php))}
+        </p>
+        <div class="product-modal-description">
+          ${detailsHTML || "<p>More details will be added soon.</p>"}
+        </div>
+      `;
+
+      modalCheckbox.checked = selected.has(id);
+
+      modal.hidden = false;
+      document.body.classList.add("product-modal-open");
+
+      // Start at the top of the details each time the modal opens.
+      modalBody.scrollTop = 0;
+
+      modalCloseButton.focus();
+    }
+
+    function closeProductModal() {
+      if (modal.hidden) return;
+
+      modal.hidden = true;
+      document.body.classList.remove("product-modal-open");
+
+      activeProductId = null;
+
+      if (previousFocus && typeof previousFocus.focus === "function") {
+        previousFocus.focus({ preventScroll: true });
+      }
+    }
+
+    // Clicking the card opens its details. Interactive controls keep their behavior.
+    itemsContainer.addEventListener("click", event => {
+      if (event.target.closest("input, label, button, a, select, textarea")) {
+        return;
+      }
+
+      const card = event.target.closest(".select-card");
+      if (!card) return;
+
+      openProductModal(String(card.dataset.id), card);
+    });
+
+    // Keyboard access: Enter or Space opens the focused card.
+    itemsContainer.addEventListener("keydown", event => {
+      const card = event.target.closest(".select-card");
+      if (!card || event.target !== card) return;
+
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openProductModal(String(card.dataset.id), card);
+      }
+    });
+
+    // Existing catalogue checkbox behavior.
+    itemsContainer.addEventListener("change", event => {
+      const checkbox = event.target.closest("[data-select]");
+      if (!checkbox) return;
+
+      toggleProduct(
+        String(checkbox.dataset.id),
+        checkbox.checked
+      );
+    });
+
+    // The checkbox inside the modal controls the same selection.
+    modalCheckbox.addEventListener("change", () => {
+      if (activeProductId === null) return;
+      toggleProduct(activeProductId, modalCheckbox.checked);
+    });
+
+    modalCloseButton.addEventListener("click", closeProductModal);
+
+    // Clicking the dark backdrop closes the modal.
+    modal.addEventListener("click", event => {
+      if (event.target === modal) {
+        closeProductModal();
+      }
+    });
+
+    // Escape closes the modal.
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !modal.hidden) {
+        closeProductModal();
+      }
+    });
+
+    // Continue with the existing checkout flow.
+    continueButton.addEventListener("click", () => {
+      const chosenProducts = [...selected]
+        .map(id => productsById.get(id))
+        .filter(Boolean);
+
+      if (chosenProducts.length === 0) return;
+
+      const cart = chosenProducts.map(product => ({
+        id: product.id,
+        slug: product.slug,
+        name: product.name,
+        price_php: product.price_php,
+        image_url: product.image_url
+      }));
+
+      sessionStorage.setItem("daCheckoutCart", JSON.stringify(cart));
+      sessionStorage.removeItem("daCheckoutDetails");
+
+      window.location.href = "/checkout.html?type=cart";
+    });
+
+    async function loadProducts() {
+      try {
+        const response = await fetch("/api/products");
+
+        if (!response.ok) {
+          throw new Error("Could not load products.");
+        }
+
+        const products = await response.json();
+        renderProducts(products);
+        renderSummary();
+      } catch (error) {
+        console.error(error);
+        itemsContainer.innerHTML = `
+          <p>Sorry, we couldn't load the products right now. Please refresh the page and try again.</p>
+        `;
+      }
+    }
+
+    loadProducts();
+  </script>
+</body>
+</html>
