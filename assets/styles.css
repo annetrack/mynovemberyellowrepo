@@ -135,3 +135,24 @@ button:focus-visible,.button:focus-visible,a:focus-visible,input:focus-visible,t
 .next-steps{margin:18px 0;padding:16px 18px;border:1px solid #e9cd67;border-radius:14px;background:#fff7d2;color:#4f3c13;line-height:1.55}.next-steps h2{font-size:22px;margin:0 0 6px}.next-steps ul{margin:0;padding-left:20px}.next-steps li{margin:5px 0}.next-steps.email-failed{border-color:#e4b18f;background:#fff1e8;color:#713b22}
 /* Script logo in the header (replaces the old A mark) */
 .brand.brand-logo{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}.brand-logo img{display:block;height:44px;width:auto}.brand-logo small{margin:0;padding-left:4px}@media(max-width:560px){.brand-logo img{height:36px}.brand-logo small{font-size:8px}}
+/* Header: more room above the logo */
+.topbar,.home-topbar{height:auto;min-height:92px;padding-top:20px;padding-bottom:14px;box-sizing:border-box}
+/* Footer: copyright on the left, "More about my work" links on the right */
+.site-footer{align-items:center}
+.footer-left{display:flex;flex-wrap:wrap;gap:4px 14px}
+.footer-more{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.footer-more a{color:var(--brown);text-underline-offset:3px}
+.footer-more a:hover{color:var(--ink)}
+@media(max-width:640px){
+  .topbar,.home-topbar{min-height:76px;padding-top:16px;padding-bottom:12px}
+  .site-footer{flex-direction:column;align-items:flex-start;gap:12px;padding:22px 0 28px}
+  .site-footer.home-footer{min-height:0}
+  .footer-left{flex-direction:column;gap:4px}
+  .footer-more{gap:6px 14px}
+  .footer-more span{flex-basis:100%}
+}
+/* Homepage on phones: the enlarged portrait no longer makes the page scroll sideways */
+.home-page .home-shell{overflow-x:hidden;overflow-x:clip}
+/* New footer layout: undo the old homepage-only footer tweaks */
+.home-footer.site-footer span:last-child{max-width:none;text-align:left}
+.home-footer.site-footer{font-size:12px}

@@ -97,7 +97,7 @@
   </form>
 
   <div class="support-alternative"><strong>Other ways to help</strong><span>You can also <a href="/catalog.html">browse products and services</a>, or <a href="/referrals.html">share my page</a> with someone who'd find my work useful. It means just as much.</span></div>
-</main><footer class="wrap footer"><span>© <span id="year"></span> Digitally Anne</span></footer><script>document.getElementById('year').textContent=new Date().getFullYear();
+</main><footer class="wrap footer site-footer"><div class="footer-left"><span>© <span id="year"></span> Digitally Anne</span></div><div class="footer-more"><span>More about my work:</span><a href="https://ghlcertifiedadmin.michelleannalopez.com/" target="_blank" rel="noopener noreferrer">My GoHighLevel journey</a><a href="https://www.linkedin.com/in/annafreedances/" target="_blank" rel="noopener noreferrer">LinkedIn</a></div></footer><script>document.getElementById('year').textContent=new Date().getFullYear();
 const amountInput=document.getElementById('amount');const amountLabel=document.getElementById('amount-label');
 const fmt=v=>'₱'+Number(v).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const sync=()=>{const v=Number(amountInput.value);amountLabel.textContent=Number.isFinite(v)&&v>0?fmt(v):'₱0.00';document.querySelectorAll('[data-amount]').forEach(b=>b.classList.toggle('active',Number(b.dataset.amount)===v))};
