@@ -112,6 +112,17 @@ async function sendStatusTemplate(key, order, status) {
     maximumFractionDigits: 2,
   })}`;
 
+  // Private link to the customer's proof, plus a plain-language note for the
+  // admin dashboard explaining why it was or wasn't included.
+  const proofUrl = await signedProofUrl(key, order.proof_path, EMAIL_PROOF_LINK_DAYS * 24 * 60 * 60);
+  const proof = proofUrl
+    ? { included: true, note: 'Proof link included in the email.' }
+    : !order.proof_path
+      ? { included: false, note: 'No proof link: this order has no uploaded proof (e.g. PayPal).' }
+      : /^Ref/i.test(order.proof_path)
+        ? { included: false, note: 'No proof link: this proof was uploaded by the old checkout and is not where the order says, so a link could not be made.' }
+        : { included: false, note: 'No proof link: the proof file was not found in Storage. Check the payment-proofs bucket and Vercel logs.' };
+
   const params = {
     first_name: safe(order.first_name, 100),
     customer_name: fullName(order) || safe(order.email, 254),
@@ -123,7 +134,7 @@ async function sendStatusTemplate(key, order, status) {
     product_name: safe(order.product_name, 200),
     // Temporary private link to the customer's own uploaded proof. Empty when
     // the order has no proof (e.g. PayPal) so the template can hide it.
-    proof_url: (await signedProofUrl(key, order.proof_path, EMAIL_PROOF_LINK_DAYS * 24 * 60 * 60)) || '',
+    proof_url: proofUrl || '',
     proof_link_days: String(EMAIL_PROOF_LINK_DAYS),
   };
 
@@ -151,12 +162,12 @@ async function sendStatusTemplate(key, order, status) {
       const reason = `Brevo HTTP ${response.status}: ${safe(result?.message || result?.code || 'send failed', 300)}`;
       console.error('Brevo status email failed:', reason);
       await recordEmailEvent(key, order, status, 'failed', null, reason);
-      return { sent: false, reason };
+      return { sent: false, reason, proof };
     }
 
     const messageId = result?.messageId || null;
-    await recordEmailEvent(key, order, status, 'sent', messageId);
-    return { sent: true, messageId };
+    await recordEmailEvent(key, order, status, proof.included ? 'sent (proof link included)' : 'sent (no proof link)', messageId);
+    return { sent: true, messageId, proof };
   } catch (error) {
     console.error('Brevo request failed:', error.message);
     await recordEmailEvent(key, order, status, 'failed', null, error.message);

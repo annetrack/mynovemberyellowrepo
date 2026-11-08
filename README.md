@@ -131,4 +131,11 @@ This archive has been statically inspected and syntax-checked. It has not been l
 
 - Paid and Rejected Brevo emails now receive `params.proof_url`, a private link to the customer's uploaded proof that expires after 7 days (`params.proof_link_days`). It is empty for orders without a proof, such as PayPal. Change `EMAIL_PROOF_LINK_DAYS` in `api/admin.js` to adjust.
 
+- New thank-you screen after checkout: "Submission received!" with a What's next? box (checkout.html, product.html, assets/styles.css). If the confirmation email fails, the first step changes to tell the customer to save their reference.
+
+- New **order summary email** (separate from the order-received email) for product and cart orders: lists each item, its price and link, the total, reference, payment method and status. Contributions do not get it. Works with no setup using a built-in design. Optional: set `BREVO_ORDER_SUMMARY_TEMPLATE_ID` in Vercel to use your own Brevo template (params: `first_name`, `customer_name`, `order_reference`, `items` [name, quantity, price, url], `item_count`, `total`, `payment_method`, `status`). Logged in `email_events` as `order_summary`.
+
+- **Faster checkout:** large screenshots are shrunk in the browser before upload (e.g. 3.3 MB → ~0.5 MB, still readable; PDFs unchanged, max 3 MB); serverless functions run in Seoul (`icn1`, same region as Supabase `ap-northeast-2`); record-keeping writes and emails now run in parallel.
+- After **Save status**, the admin message says whether the proof link was included in the email, or why not. `email_events.outcome` also records `sent (proof link included)` or `sent (no proof link)`.
+
 **Existing orders:** proofs uploaded by the old version under `Ref ` may be missing or point to the wrong file. Check Storage for an object named `Ref ` and ask affected customers to resend proof if needed.

@@ -126,11 +126,79 @@ async function sendConfirmationEmail(order) {
   }
 }
 
-async function recordEmailEvent(orderId, recipient, mailResult) {
+// Separate "what's in your cart" email, sent only for product orders.
+// If BREVO_ORDER_SUMMARY_TEMPLATE_ID is set, your Brevo template is used
+// (params.items is a list you can loop over). Otherwise a built-in design is sent.
+async function sendOrderSummaryEmail(order, items, siteUrl, productSlugs) {
+  const apiKey = process.env.BREVO_API_KEY;
+  const senderEmail = process.env.BREVO_SENDER_EMAIL;
+  if (!apiKey || !senderEmail) {
+    return { sent: false, reason: "missing_brevo_api_key_or_sender_email" };
+  }
+
+  const peso = (value) => "PHP " + Number(value || 0).toLocaleString("en-PH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const customerName = [order.first_name, order.last_name].filter(Boolean).join(" ") || order.email;
+  const lines = items.map((item) => {
+    const slug = productSlugs.get(item.product_id);
+    return {
+      name: safe(item.product_name, 200),
+      quantity: item.quantity,
+      price: peso(item.unit_price_php * item.quantity),
+      url: slug && siteUrl ? `${siteUrl}/p/${encodeURIComponent(slug)}` : "",
+    };
+  });
+  const params = {
+    first_name: safe(order.first_name, 100),
+    customer_name: safe(customerName, 200),
+    order_reference: safe(order.order_ref, 100),
+    items: lines,
+    item_count: String(lines.length),
+    total: peso(order.amount_php),
+    payment_method: safe(order.payment_method, 20).toUpperCase(),
+    status: "Received · Awaiting verification",
+  };
+
+  const message = {
+    sender: { email: senderEmail, name: process.env.BREVO_SENDER_NAME || "Digitally Anne" },
+    to: [{ email: order.email, name: customerName }],
+  };
+
+  const templateId = Number(process.env.BREVO_ORDER_SUMMARY_TEMPLATE_ID);
+  if (Number.isInteger(templateId) && templateId > 0) {
+    message.templateId = templateId;
+    message.params = params;
+  } else {
+    const rows = lines.map((line) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eadb9c;">${line.url ? `<a href="${htmlEscape(line.url)}" style="color:#35291f;">${htmlEscape(line.name)}</a>` : htmlEscape(line.name)}</td><td style="padding:10px 0;border-bottom:1px solid #eadb9c;text-align:right;white-space:nowrap;">${htmlEscape(line.price)}</td></tr>`).join("");
+    message.subject = `Your order summary · ${params.order_reference}`;
+    message.htmlContent = `<div style="background:#fffbea;padding:24px 0;"><div style="max-width:560px;margin:0 auto;padding:0 22px;font-family:Arial,Helvetica,sans-serif;color:#35291f;font-size:15px;line-height:1.6;"><h2 style="font-family:Georgia,serif;font-weight:normal;">Here's what's in your order</h2><p>Hi ${htmlEscape(params.first_name || customerName)},</p><p>Thanks for choosing Digitally Anne! Here's a summary of the item${lines.length === 1 ? "" : "s"} you selected.</p><table style="width:100%;border-collapse:collapse;margin:16px 0;">${rows}<tr><td style="padding:12px 0;font-weight:bold;">Total</td><td style="padding:12px 0;text-align:right;font-weight:bold;white-space:nowrap;">${htmlEscape(params.total)}</td></tr></table><p><strong>Reference:</strong> ${htmlEscape(params.order_reference)}<br><strong>Payment method:</strong> ${htmlEscape(params.payment_method)}<br><strong>Status:</strong> ${htmlEscape(params.status)}</p><p>We'll email you again once your payment has been verified.</p><p>Warmly,<br>Anne<br>Digitally Anne</p></div></div>`;
+  }
+
+  try {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": apiKey, "Content-Type": "application/json", accept: "application/json" },
+      body: JSON.stringify(message),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("Brevo order-summary email failed:", response.status, result);
+      return { sent: false, reason: `brevo_http_${response.status}` };
+    }
+    return { sent: true, messageId: result.messageId || null };
+  } catch (error) {
+    console.error("Brevo order-summary request failed:", error.message);
+    return { sent: false, reason: "brevo_request_failed" };
+  }
+}
+
+async function recordEmailEvent(orderId, recipient, mailResult, eventType = "order_received") {
   try {
     await insertRow("email_events", {
       order_id: orderId,
-      event_type: "order_received",
+      event_type: eventType,
       recipient,
       provider_message_id: mailResult.messageId || null,
       outcome: mailResult.sent
@@ -189,6 +257,7 @@ module.exports = async function handler(req, res) {
     let productName = "Support Anne";
     let checkoutType = "support";
     let items = [];
+    const productSlugs = new Map();
 
     const requestedIds = Array.isArray(body.product_ids)
       ? [...new Set(body.product_ids.map((id) => safe(id, 60)))]
@@ -201,7 +270,7 @@ module.exports = async function handler(req, res) {
     if (requestedIds.length) {
       const ids = requestedIds.map(encodeURIComponent).join(",");
       const response = await supa(
-        `/rest/v1/products?select=id,name,price_php&published=eq.true&archived=eq.false&id=in.(${ids})`
+        `/rest/v1/products?select=id,slug,name,price_php&published=eq.true&archived=eq.false&id=in.(${ids})`
       );
       const products = await readResponse(response);
 
@@ -211,6 +280,7 @@ module.exports = async function handler(req, res) {
         });
       }
 
+      products.forEach((product) => productSlugs.set(product.id, product.slug));
       items = products.map((product) => ({
         product_id: product.id,
         product_name: product.name,
@@ -228,7 +298,7 @@ module.exports = async function handler(req, res) {
         : `slug=eq.${encodeURIComponent(safe(body.product_slug, 100).toLowerCase())}`;
 
       const response = await supa(
-        `/rest/v1/products?select=id,name,price_php&published=eq.true&archived=eq.false&${filter}&limit=1`
+        `/rest/v1/products?select=id,slug,name,price_php&published=eq.true&archived=eq.false&${filter}&limit=1`
       );
       const products = await readResponse(response);
 
@@ -239,6 +309,7 @@ module.exports = async function handler(req, res) {
       }
 
       const product = products[0];
+      productSlugs.set(product.id, product.slug);
       productId = product.id;
       productName = product.name;
       amount = Number(product.price_php);
@@ -378,45 +449,49 @@ module.exports = async function handler(req, res) {
 
     // The order is saved. Log any follow-up failures without asking the customer
     // to resubmit and accidentally create a duplicate order.
-    try {
-      if (items.length) {
-        await insertRow(
-          "order_items",
-          items.map((item) => ({ ...item, order_id: savedOrder.id }))
-        );
-      }
-    } catch (error) {
-      console.error("Order items write failed:", error.message);
-      warnings.push("order_items");
-    }
+    // Speed: the record-keeping writes and the emails run at the same time
+    // instead of one after another. The two emails stay in order (received
+    // first, then the summary) so they arrive in a sensible sequence.
+    const record = (label, task) => task.catch((error) => {
+      console.error(`${label} write failed:`, error.message);
+      warnings.push(label);
+    });
 
-    try {
-      await insertRow("payment_submissions", {
+    const writes = Promise.all([
+      items.length
+        ? record("order_items", insertRow("order_items", items.map((item) => ({ ...item, order_id: savedOrder.id }))))
+        : Promise.resolve(),
+      record("payment_submissions", insertRow("payment_submissions", {
         order_id: savedOrder.id,
         payment_method: method,
         proof_path: proofPath,
         transaction_id: order.paypal_transaction_id,
-      });
-    } catch (error) {
-      console.error("Payment submission write failed:", error.message);
-      warnings.push("payment_submissions");
-    }
-
-    try {
-      await insertRow("order_status_history", {
+      })),
+      record("order_status_history", insertRow("order_status_history", {
         order_id: savedOrder.id,
         old_status: null,
         new_status: "received",
         note: "Checkout submitted by customer; payment proof awaiting manual review.",
         changed_by: "system",
-      });
-    } catch (error) {
-      console.error("Order status history write failed:", error.message);
-      warnings.push("order_status_history");
-    }
+      })),
+    ]);
 
-    const mailResult = await sendConfirmationEmail(order);
-    await recordEmailEvent(savedOrder.id, email, mailResult);
+    let summaryResult = { sent: false, skipped: true };
+    const emails = (async () => {
+      const result = await sendConfirmationEmail(order);
+      const logs = [recordEmailEvent(savedOrder.id, email, result)];
+      if (items.length) {
+        const host = req.headers["x-forwarded-host"] || req.headers.host;
+        const siteUrl = host ? `https://${host}` : "";
+        summaryResult = await sendOrderSummaryEmail(order, items, siteUrl, productSlugs);
+        logs.push(recordEmailEvent(savedOrder.id, email, summaryResult, "order_summary"));
+        if (!summaryResult.sent) warnings.push("order_summary_email");
+      }
+      await Promise.all(logs);
+      return result;
+    })();
+
+    const [, mailResult] = await Promise.all([writes, emails]);
 
     if (!mailResult.sent) {
       warnings.push("confirmation_email");
@@ -427,6 +502,7 @@ module.exports = async function handler(req, res) {
       order_ref: orderRef,
       status: "received",
       email_sent: mailResult.sent,
+      summary_email_sent: summaryResult.sent,
       warnings,
       message: mailResult.sent
         ? "Your order was received. Check your email for confirmation."

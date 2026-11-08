@@ -131,3 +131,5 @@ button:focus-visible,.button:focus-visible,a:focus-visible,input:focus-visible,t
 .referral-star{font-size:24px;color:#90700d}.referral-thanks h2{font-size:25px;margin:0 0 8px}.referral-thanks p{color:var(--muted);margin:0}
 .referral-alternatives{margin:24px 0;color:var(--muted);font-size:13px}
 @media(max-width:700px){.support-purpose-grid,.referral-fit-grid{grid-template-columns:1fr}.support-purpose,.referral-panel{padding:18px}.referral-thanks{padding:18px}.amount-presets{display:grid;grid-template-columns:1fr}.referral-actions .button,.referral-actions button{width:100%}}
+/* Thank-you screen: What's next box */
+.next-steps{margin:18px 0;padding:16px 18px;border:1px solid #e9cd67;border-radius:14px;background:#fff7d2;color:#4f3c13;line-height:1.55}.next-steps h2{font-size:22px;margin:0 0 6px}.next-steps ul{margin:0;padding-left:20px}.next-steps li{margin:5px 0}.next-steps.email-failed{border-color:#e4b18f;background:#fff1e8;color:#713b22}
