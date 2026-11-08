@@ -22,6 +22,120 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Support Anne · Digitally Anne">
 <meta name="twitter:description" content="Support Anne’s next build: chip in for the learning, tools and time behind new micro-apps and automations. Pay by GCash, GoTyme, BPI or PayPal.">
-<meta name="twitter:image" content="https://support.michelleannalopez.com/assets/og-image.jpg"><link rel="stylesheet" href="/assets/styles.css"></head><body><header class="wrap topbar"><a class="brand brand-logo" href="/" aria-label="Digitally Anne home"><img src="/assets/logo.svg" alt="Digitally Anne" width="236" height="44"><small>Micro-apps · Automations · GoHighLevel</small></a><a class="back" href="/">← Back</a></header><main class="wrap page-shell"><div class="eyebrow">Support Anne · A little boost for the next build</div><h1 class="page-title">Help me keep building useful things.</h1><p class="lead">Your contribution helps fund the learning, tools, and experiments behind Digitally Anne—so I can keep exploring AI and GoHighLevel, building small apps, and turning what I learn into practical systems people can use.</p>
-<section class="support-purpose" aria-label="How your support helps"><h2>What your support helps make possible</h2><div class="support-purpose-grid"><div><strong>Keep learning</strong><span>Courses, references, and hands-on practice with new tools.</span></div><div><strong>Build and test</strong><span>AI tools, hosting, and the small experiments behind useful micro-apps.</span></div><div><strong>Share useful work</strong><span>Time to turn ideas into practical resources and systems.</span></div></div><p class="support-note">Think of it as a little boost for the next experiment—not payment for a specific deliverable. Please contribute only what feels comfortable; there’s no pressure.</p></section>
-<form id="detailsForm" class="panel"><div class="form-grid"><div class="field"><label for="first">First name *</label><input id="first" required maxlength="100" autocomplete="given-name"></div><div class="field"><label for="last">Last name</label><input id="last" maxlength="100" autocomplete="family-name"></div><div class="field"><label for="email">Email address *</label><input id="email" type="email" required maxlength="254" autocomplete="email"></div><div class="field"><label for="phone">Phone (optional)</label><input id="phone" type="tel" maxlength="50" autocomplete="tel"></div><div class="field full"><label for="amount">Choose your support amount (PHP) *</label><div class="amount-presets" aria-label="Suggested contribution amounts"><button type="button" class="preset-button" data-amount="150">☕ Buy me a coffee · ₱150</button><button type="button" class="preset-button is-selected" data-amount="500">✨ Fuel an experiment · ₱500</button><button type="button" class="preset-button" data-amount="1000">💛 Back a bigger build · ₱1,000</button></div><input id="amount" type="number" min="1" max="10000000" step="0.01" value="500" required><span class="help">Pick a suggested amount or enter any amount that feels right.</span></div></div><div style="display:flex;justify-content:flex-end;margin-top:22px"><button type="submit">Continue to payment</button></div></form><div class="support-alternative"><strong>Prefer another way to support?</strong><span>You can also <a href="/catalog.html">browse products and services</a>, or <a href="/referrals.html">refer someone who may need my help</a>.</span></div></main><footer class="wrap footer"><span>© <span id="year"></span> Digitally Anne</span></footer><script>document.getElementById('year').textContent=new Date().getFullYear();const amountInput=document.getElementById('amount');document.querySelectorAll('[data-amount]').forEach(btn=>btn.addEventListener('click',()=>{amountInput.value=btn.dataset.amount;document.querySelectorAll('[data-amount]').forEach(b=>b.classList.toggle('is-selected',b===btn));}));amountInput.addEventListener('input',()=>document.querySelectorAll('[data-amount]').forEach(b=>b.classList.toggle('is-selected',Number(b.dataset.amount)===Number(amountInput.value))));document.getElementById('detailsForm').onsubmit=e=>{e.preventDefault();const d={first_name:document.getElementById('first').value.trim(),last_name:document.getElementById('last').value.trim(),email:document.getElementById('email').value.trim(),phone:document.getElementById('phone').value.trim(),amount:Number(amountInput.value)};if(!Number.isFinite(d.amount)||d.amount<1){alert('Enter a valid contribution amount.');return}sessionStorage.setItem('daCheckoutDetails',JSON.stringify(d));sessionStorage.setItem('daCheckoutCart',JSON.stringify([]));location.href='/checkout.html?type=support'};</script></body></html>
+<meta name="twitter:image" content="https://support.michelleannalopez.com/assets/og-image.jpg"><link rel="stylesheet" href="/assets/styles.css"><style>
+  .support-shell{max-width:1080px}
+  .support-layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-areas:"intro card" "story card";gap:10px 48px;align-items:start}
+  .support-intro{grid-area:intro}
+  .support-story{grid-area:story}
+  .support-card{grid-area:card;position:sticky;top:24px;background:var(--paper);border:1px solid #e8cf6a;border-radius:24px;padding:26px;box-shadow:0 18px 44px rgba(101,80,27,.12);display:flex;flex-direction:column;gap:14px}
+  .support-intro .page-title{margin:14px 0 14px}
+  .support-note-card{display:flex;gap:16px;align-items:flex-start;margin:22px 0 8px;padding:18px 20px;background:#fff3c4;border:1px solid #ead27a;border-radius:18px}
+  .support-note-card>img{width:64px;height:64px;border-radius:50%;object-fit:cover;flex-shrink:0;border:3px solid #fffef7}
+  .support-note-card p{margin:0 0 8px;line-height:1.65;color:var(--ink)}
+  .support-signature{display:block;height:28px;width:auto}
+  .support-story h2{font-size:24px;margin:30px 0 12px}
+  .support-uses{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .support-uses li{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.7)}
+  .support-uses strong{display:block;margin-bottom:2px}
+  .support-uses span{color:var(--muted);font-size:14px}
+  .built-list{display:grid;gap:10px}
+  .built-item{display:block;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--paper);text-decoration:none;color:inherit}
+  a.built-item:hover{border-color:#c9a73a}
+  .built-item strong{display:block;margin-bottom:2px}
+  .built-item span{color:var(--muted);font-size:14px}
+  .built-more{margin:10px 0 0;color:var(--muted);font-size:14px}
+  .support-card h2{font-size:24px;margin:0}
+  .amount-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .amount-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px;border-radius:16px;background:#fffbea;color:var(--ink);box-shadow:inset 0 0 0 1.5px #e8d58c;min-height:96px}
+  .amount-tile:hover{background:#fff1b8;transform:none}
+  .amount-tile .tile-icon{font-size:18px;line-height:1.2}
+  .amount-tile strong{font-family:Fraunces,Georgia,serif;font-size:22px;font-weight:600}
+  .amount-tile small{font-size:11px;font-weight:600;color:var(--muted);text-align:center;line-height:1.3}
+  .amount-tile.is-selected,.amount-tile.is-selected:hover{background:#f2c628;box-shadow:inset 0 0 0 2px #b08712}
+  .amount-tile.is-selected small{color:#4a3a10}
+  .peso-input{display:flex;align-items:center;border:1px solid #ddcbb8;border-radius:10px;background:#fff;padding-left:12px}
+  .peso-input span{font-weight:700;color:var(--brown)}
+  .peso-input input{border:0!important;outline:none;padding-left:6px!important}
+  .peso-input:focus-within{outline:2px solid var(--orange)}
+  .support-divider{height:1px;background:var(--line);margin:4px 0}
+  .support-card .form-grid{gap:10px}
+  .support-submit{width:100%;min-height:52px;font-size:16px;background:var(--brown);margin-top:4px}
+  .support-submit:hover{background:#33251c}
+  .pay-methods{margin:0;text-align:center;font-size:12.5px;font-weight:600;color:var(--brown)}
+  .pay-methods img{width:22px;height:22px;border-radius:6px;object-fit:contain;background:#fff}
+  .support-fineprint{margin:0;text-align:center;font-size:12px;color:var(--muted)}
+  @media(max-width:900px){
+    .support-layout{grid-template-columns:1fr;grid-template-areas:"intro" "card" "story"}
+    .support-card{position:static;padding:20px}
+  }
+  @media(max-width:420px){
+    .amount-tile strong{font-size:19px}
+    .support-note-card{padding:14px}
+  }
+</style>
+</head><body><header class="wrap topbar"><a class="brand brand-logo" href="/" aria-label="Digitally Anne home"><img src="/assets/logo.svg" alt="Digitally Anne" width="236" height="44"><small>Micro-apps · Automations · GoHighLevel</small></a><a class="back" href="/">← Back</a></header><main class="wrap page-shell support-shell">
+  <div class="support-layout">
+
+    <section class="support-intro">
+      <div class="eyebrow">Support Anne</div>
+      <h1 class="page-title">Fuel the next useful build.</h1>
+      <p class="lead">I build small tools and automations, and share what I learn along the way. Your support covers the learning, tools and time behind each new build.</p>
+
+      <div class="support-note-card">
+        <img src="/assets/anne.jpg" alt="Anne" width="64" height="64" loading="lazy">
+        <div>
+          <p>Every contribution, big or small, goes straight into building the next useful thing. Thank you for being part of it.</p>
+          <img class="support-signature" src="/assets/logo.svg" alt="Digitally Anne" width="150" height="28">
+        </div>
+      </div>
+    </section>
+
+    <form id="detailsForm" class="support-card" aria-labelledby="support-card-title">
+      <h2 id="support-card-title">Choose your support</h2>
+
+      <div class="amount-tiles" role="group" aria-label="Suggested contribution amounts">
+        <button type="button" class="amount-tile" data-amount="150"><span class="tile-icon" aria-hidden="true">☕</span><strong>₱150</strong><small>Buy me a coffee</small></button>
+        <button type="button" class="amount-tile is-selected" data-amount="500"><span class="tile-icon" aria-hidden="true">✨</span><strong>₱500</strong><small>Fuel an experiment</small></button>
+        <button type="button" class="amount-tile" data-amount="1000"><span class="tile-icon" aria-hidden="true">💛</span><strong>₱1,000</strong><small>Back a bigger build</small></button>
+      </div>
+
+      <div class="field other-amount">
+        <label for="amount">Or enter your own amount (PHP)</label>
+        <div class="peso-input"><span aria-hidden="true">₱</span><input id="amount" type="number" min="1" max="10000000" step="0.01" value="500" required></div>
+      </div>
+
+      <div class="support-divider" aria-hidden="true"></div>
+
+      <div class="form-grid">
+        <div class="field"><label for="first">First name *</label><input id="first" required maxlength="100" autocomplete="given-name"></div>
+        <div class="field"><label for="last">Last name</label><input id="last" maxlength="100" autocomplete="family-name"></div>
+        <div class="field full"><label for="email">Email address *</label><input id="email" type="email" required maxlength="254" autocomplete="email"></div>
+        <div class="field full"><label for="phone">Phone (optional)</label><input id="phone" type="tel" maxlength="50" autocomplete="tel"></div>
+      </div>
+
+      <button type="submit" class="support-submit">Continue to payment · <span id="amount-label">₱500</span></button>
+
+      <p class="pay-methods">Pay with GCash · GoTyme · BPI · PayPal</p>
+      <p class="support-fineprint">A thank-you, not a purchase. Give what feels right.</p>
+    </form>
+
+    <section class="support-story">
+      <h2>Where your support goes</h2>
+      <ul class="support-uses">
+        <li><strong>Keep learning</strong><span>Courses, references, and hands-on practice with new tools.</span></li>
+        <li><strong>Build and test</strong><span>AI tools, hosting, and the small experiments behind useful micro-apps.</span></li>
+        <li><strong>Share useful work</strong><span>Time to turn ideas into practical resources and systems.</span></li>
+      </ul>
+
+      <h2>Recently built</h2>
+      <div class="built-list">
+        <a class="built-item" href="/catalog.html"><strong>Branded Email Confirmation for Google Forms</strong><span>Automatic, on-brand replies to form submissions, using just Google Forms and Sheets.</span></a>
+        <div class="built-item"><strong>This checkout and admin dashboard</strong><span>GCash, GoTyme, BPI and PayPal payments, payment reviews, and automated emails, built from scratch.</span></div>
+      </div>
+      <p class="built-more">More on the way.</p>
+
+      <div class="support-alternative"><strong>Prefer another way to support?</strong><span>You can also <a href="/catalog.html">browse products and services</a>, or <a href="/referrals.html">refer someone who may need my help</a>.</span></div>
+    </section>
+
+  </div>
+</main><footer class="wrap footer"><span>© <span id="year"></span> Digitally Anne</span></footer><script>document.getElementById('year').textContent=new Date().getFullYear();const amountInput=document.getElementById('amount');document.querySelectorAll('[data-amount]').forEach(btn=>btn.addEventListener('click',()=>{amountInput.value=btn.dataset.amount;document.querySelectorAll('[data-amount]').forEach(b=>b.classList.toggle('is-selected',b===btn));}));const amountLabel=document.getElementById('amount-label');const showAmount=()=>{const v=Number(amountInput.value);amountLabel.textContent=Number.isFinite(v)&&v>0?'₱'+v.toLocaleString('en-PH',{maximumFractionDigits:2}):'₱0'};amountInput.addEventListener('input',()=>{document.querySelectorAll('[data-amount]').forEach(b=>b.classList.toggle('is-selected',Number(b.dataset.amount)===Number(amountInput.value)));showAmount()});document.querySelectorAll('[data-amount]').forEach(btn=>btn.addEventListener('click',showAmount));showAmount();document.getElementById('detailsForm').onsubmit=e=>{e.preventDefault();const d={first_name:document.getElementById('first').value.trim(),last_name:document.getElementById('last').value.trim(),email:document.getElementById('email').value.trim(),phone:document.getElementById('phone').value.trim(),amount:Number(amountInput.value)};if(!Number.isFinite(d.amount)||d.amount<1){alert('Enter a valid contribution amount.');return}sessionStorage.setItem('daCheckoutDetails',JSON.stringify(d));sessionStorage.setItem('daCheckoutCart',JSON.stringify([]));location.href='/checkout.html?type=support'};</script></body></html>
