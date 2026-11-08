@@ -140,4 +140,8 @@ This archive has been statically inspected and syntax-checked. It has not been l
 
 - Product links in the order summary email open a **view-only product page** (`/p/slug?view=details`): image, name, price and description with line breaks kept, and no payment form. Set `SITE_URL` in Vercel (e.g. `https://yourdomain.com`) so email links always use your custom domain.
 
+- **Testimonials:** new **Admin → Testimonials** tab. Add a testimonial as text, a screenshot, or both, with an optional link to the original (e.g. LinkedIn) and a display order. Tick "Show on website" to publish; published testimonials appear on the referrals page within about a minute, and the section stays hidden until at least one is published. **One-time setup:** run `supabase/migrations/20261108_testimonials.sql` in the Supabase SQL Editor (creates the `testimonials` table and the public `testimonial-images` bucket). New files: `api/testimonials.js`, the migration.
+
+- Admin tabs are highlighted when selected and remembered in the address, so `/admin#testimonials` opens straight to Testimonials (bookmarkable). Plain `/admin` still opens Payments & orders.
+
 **Existing orders:** proofs uploaded by the old version under `Ref ` may be missing or point to the wrong file. Check Storage for an object named `Ref ` and ask affected customers to resend proof if needed.

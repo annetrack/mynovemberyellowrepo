@@ -14,6 +14,71 @@
       margin-inline: auto;
     }
 
+    /* Testimonials (from Admin → Testimonials) */
+    .testimonials {
+      margin: 6px 0 34px;
+    }
+
+    .testimonial-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .testimonial {
+      margin: 0;
+      padding: 20px;
+      border: 1px solid rgba(130, 100, 30, .16);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, .68);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .testimonial blockquote {
+      margin: 0;
+      line-height: 1.7;
+      white-space: pre-line;
+    }
+
+    .testimonial blockquote::before {
+      content: "“";
+      display: block;
+      font-family: Fraunces, Georgia, serif;
+      font-size: 42px;
+      line-height: .6;
+      color: var(--orange, #e6b91e);
+      margin-bottom: 6px;
+    }
+
+    .testimonial-shot {
+      display: block;
+    }
+
+    .testimonial-shot img {
+      display: block;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(130, 100, 30, .16);
+      background: #fff;
+    }
+
+    .testimonial figcaption {
+      margin-top: auto;
+      font-size: .9rem;
+    }
+
+    .testimonial figcaption small {
+      display: block;
+      color: var(--muted, #766b48);
+    }
+
+    .testimonial figcaption a {
+      font-size: .82rem;
+    }
+
     .share-intro {
       margin-bottom: 30px;
     }
@@ -186,6 +251,12 @@
       </div>
     </section>
 
+    <!-- Testimonials: managed in Admin → Testimonials. Hidden until one is published. -->
+    <section id="testimonials-section" class="testimonials" aria-labelledby="testimonials-heading" hidden>
+      <h2 id="testimonials-heading">What clients say</h2>
+      <div id="testimonial-list" class="testimonial-list"></div>
+    </section>
+
     <section class="panel share-panel" aria-labelledby="connect-heading">
       <h2 id="connect-heading">Know someone who might need a help?</h2>
 
@@ -275,6 +346,32 @@
   <script>
     document.getElementById("year").textContent =
       new Date().getFullYear();
+
+    // Testimonials: load published ones; the section stays hidden if there are none.
+    (async () => {
+      const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      })[c]);
+      try {
+        const response = await fetch("/api/testimonials");
+        if (!response.ok) return;
+        const items = await response.json();
+        if (!Array.isArray(items) || !items.length) return;
+        document.getElementById("testimonial-list").innerHTML = items.map((t) => `
+          <figure class="testimonial">
+            ${t.quote ? `<blockquote>${escapeHtml(t.quote)}</blockquote>` : ""}
+            ${t.image_url ? `<a class="testimonial-shot" href="${escapeHtml(t.image_url)}" target="_blank" rel="noopener"><img src="${escapeHtml(t.image_url)}" alt="Testimonial from ${escapeHtml(t.author_name)}" loading="lazy"></a>` : ""}
+            <figcaption>
+              <strong>${escapeHtml(t.author_name)}</strong>
+              ${t.author_role ? `<small>${escapeHtml(t.author_role)}</small>` : ""}
+              ${t.source_url ? `<a href="${escapeHtml(t.source_url)}" target="_blank" rel="noopener">View original ↗</a>` : ""}
+            </figcaption>
+          </figure>`).join("");
+        document.getElementById("testimonials-section").hidden = false;
+      } catch (error) {
+        // Leave the section hidden if testimonials can't load.
+      }
+    })();
 
     const messageField = document.getElementById("share-message");
     const message = messageField.value;

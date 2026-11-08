@@ -49,6 +49,24 @@ async function signedProofUrl(key, proofPath, expiresInSeconds) {
   }
 }
 
+// Testimonial screenshots live in the PUBLIC testimonial-images bucket.
+function withTestimonialImage(row) {
+  if (!row) return row;
+  const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  return { ...row, image_url: row.image_path ? `${base}/storage/v1/object/public/testimonial-images/${encodeURIComponent(row.image_path)}` : null };
+}
+
+async function deleteTestimonialImage(base, key, path) {
+  try {
+    await fetch(`${base}/storage/v1/object/testimonial-images/${encodeURIComponent(path)}`, {
+      method: 'DELETE',
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    });
+  } catch (error) {
+    console.error('Could not delete old testimonial image:', error.message);
+  }
+}
+
 function fullName(order) {
   return [order.first_name, order.last_name].map(v => safe(v, 100)).filter(Boolean).join(' ');
 }
@@ -332,6 +350,92 @@ module.exports = async (req, res) => {
       const url = await signedProofUrl(serviceKey, rows[0].proof_path, 120);
       if (!url) return json(res, 502, { error: 'Could not create private proof link' });
       return json(res, 200, { url });
+    }
+
+    // ---------- Testimonials ----------
+    if (action === 'testimonials') {
+      const response = await supa('/rest/v1/testimonials?select=*&order=sort_order.asc,created_at.desc', serviceKey);
+      const rows = await readJson(response);
+      if (!response.ok) return json(res, response.status, { error: rows?.message || 'Could not load testimonials. Did you run the testimonials migration?' });
+      return json(res, 200, rows.map(withTestimonialImage));
+    }
+
+    if (action === 'save_testimonial') {
+      const input = body.testimonial || {};
+      const id = safe(input.id, 60);
+      const sourceUrl = safe(input.source_url, 1000);
+      const row = {
+        author_name: safe(input.author_name, 120),
+        author_role: safe(input.author_role, 160) || null,
+        quote: safe(input.quote, 4000) || null,
+        source_url: /^https?:\/\//i.test(sourceUrl) ? sourceUrl : null,
+        published: !!input.published,
+        sort_order: Number.isFinite(Number(input.sort_order)) ? Math.trunc(Number(input.sort_order)) : 0,
+        updated_at: new Date().toISOString(),
+      };
+      if (!row.author_name) return json(res, 400, { error: 'Please enter the name of the person giving the testimonial.' });
+
+      // Look up the existing row (for its current image) when editing.
+      let existing = null;
+      if (id) {
+        const found = await readJson(await supa(`/rest/v1/testimonials?id=eq.${encodeURIComponent(id)}&select=id,image_path`, serviceKey));
+        existing = Array.isArray(found) ? found[0] : null;
+        if (!existing) return json(res, 404, { error: 'Testimonial not found' });
+      }
+
+      let imagePath = existing ? existing.image_path : null;
+      let oldImageToDelete = null;
+      if (input.image && input.image.data) {
+        const types = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+        const ext = types[String(input.image.type || '')];
+        if (!ext) return json(res, 400, { error: 'Upload a JPG, PNG or WebP image.' });
+        const raw = Buffer.from(String(input.image.data), 'base64');
+        if (!raw.length || raw.length > 3 * 1024 * 1024) return json(res, 413, { error: 'Image must be 3 MB or smaller.' });
+        const newPath = `${require('crypto').randomBytes(12).toString('hex')}.${ext}`;
+        const upload = await fetch(`${base}/storage/v1/object/testimonial-images/${newPath}`, {
+          method: 'POST',
+          headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': input.image.type, 'x-upsert': 'false' },
+          body: raw,
+        });
+        if (!upload.ok) {
+          console.error('Testimonial image upload failed:', upload.status, await upload.text());
+          return json(res, 502, { error: 'Could not upload the image. Did you run the testimonials migration (it creates the testimonial-images bucket)?' });
+        }
+        oldImageToDelete = imagePath;
+        imagePath = newPath;
+      } else if (input.remove_image) {
+        oldImageToDelete = imagePath;
+        imagePath = null;
+      }
+      row.image_path = imagePath;
+
+      if (!row.quote && !row.image_path) {
+        return json(res, 400, { error: 'Add the testimonial text, a screenshot, or both.' });
+      }
+
+      const response = await supa(id ? `/rest/v1/testimonials?id=eq.${encodeURIComponent(id)}` : '/rest/v1/testimonials', serviceKey, {
+        method: id ? 'PATCH' : 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(row),
+      });
+      const saved = await readJson(response);
+      if (!response.ok) return json(res, response.status, { error: saved?.message || 'Could not save testimonial' });
+      if (oldImageToDelete) await deleteTestimonialImage(base, serviceKey, oldImageToDelete);
+      return json(res, 200, withTestimonialImage(Array.isArray(saved) ? saved[0] : saved));
+    }
+
+    if (action === 'delete_testimonial') {
+      const id = safe(body.id, 60);
+      if (!id) return json(res, 400, { error: 'Missing testimonial ID' });
+      const response = await supa(`/rest/v1/testimonials?id=eq.${encodeURIComponent(id)}`, serviceKey, {
+        method: 'DELETE',
+        headers: { Prefer: 'return=representation' },
+      });
+      const deleted = await readJson(response);
+      if (!response.ok) return json(res, response.status, { error: deleted?.message || 'Could not delete testimonial' });
+      const row = Array.isArray(deleted) ? deleted[0] : null;
+      if (row && row.image_path) await deleteTestimonialImage(base, serviceKey, row.image_path);
+      return json(res, 200, { ok: true });
     }
 
     return json(res, 400, { error: 'Unknown admin action' });
