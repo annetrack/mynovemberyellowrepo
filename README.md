@@ -138,4 +138,6 @@ This archive has been statically inspected and syntax-checked. It has not been l
 - **Faster checkout:** large screenshots are shrunk in the browser before upload (e.g. 3.3 MB → ~0.5 MB, still readable; PDFs unchanged, max 3 MB); serverless functions run in Seoul (`icn1`, same region as Supabase `ap-northeast-2`); record-keeping writes and emails now run in parallel.
 - After **Save status**, the admin message says whether the proof link was included in the email, or why not. `email_events.outcome` also records `sent (proof link included)` or `sent (no proof link)`.
 
+- Product links in the order summary email open a **view-only product page** (`/p/slug?view=details`): image, name, price and description with line breaks kept, and no payment form. Set `SITE_URL` in Vercel (e.g. `https://yourdomain.com`) so email links always use your custom domain.
+
 **Existing orders:** proofs uploaded by the old version under `Ref ` may be missing or point to the wrong file. Check Storage for an object named `Ref ` and ask affected customers to resend proof if needed.

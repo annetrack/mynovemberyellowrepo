@@ -147,7 +147,7 @@ async function sendOrderSummaryEmail(order, items, siteUrl, productSlugs) {
       name: safe(item.product_name, 200),
       quantity: item.quantity,
       price: peso(item.unit_price_php * item.quantity),
-      url: slug && siteUrl ? `${siteUrl}/p/${encodeURIComponent(slug)}` : "",
+      url: slug && siteUrl ? `${siteUrl}/p/${encodeURIComponent(slug)}?view=details` : "",
     };
   });
   const params = {
@@ -482,7 +482,9 @@ module.exports = async function handler(req, res) {
       const logs = [recordEmailEvent(savedOrder.id, email, result)];
       if (items.length) {
         const host = req.headers["x-forwarded-host"] || req.headers.host;
-        const siteUrl = host ? `https://${host}` : "";
+        // Links in emails use SITE_URL (your custom domain, e.g. https://digitallyanne.com)
+        // when set in Vercel; otherwise the address the customer ordered from.
+        const siteUrl = (process.env.SITE_URL || "").replace(/\/$/, "") || (host ? `https://${host}` : "");
         summaryResult = await sendOrderSummaryEmail(order, items, siteUrl, productSlugs);
         logs.push(recordEmailEvent(savedOrder.id, email, summaryResult, "order_summary"));
         if (!summaryResult.sent) warnings.push("order_summary_email");
