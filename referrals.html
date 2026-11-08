@@ -1,4 +1,4 @@
-
+ 
 <!doctype html>
 <html lang="en">
 <head>
@@ -335,20 +335,36 @@
       background: #fffef7;
     }
 
+    .script-label {
+      margin: 6px 0 8px;
+      font-size: .82rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #7a5c0e;
+    }
+
+    /* Tabs: a light segmented control, so they don't look like the action buttons */
     .script-tabs {
-      display: flex;
+      display: inline-flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin: 4px 0 16px;
+      gap: 4px;
+      padding: 4px;
+      margin: 0 0 18px;
+      background: #fffef7;
+      border: 1px solid #e1c867;
+      border-radius: 14px;
     }
 
     .script-tab {
-      background: #fffef7;
+      background: transparent;
       color: var(--brown, #65501b);
-      box-shadow: inset 0 0 0 1px #e1c867;
-      padding: 10px 16px;
-      font-size: .9rem;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: .88rem;
+      font-weight: 600;
       min-height: 44px;
+      box-shadow: none;
     }
 
     .script-tab:hover {
@@ -358,9 +374,54 @@
 
     .script-tab[aria-pressed="true"],
     .script-tab[aria-pressed="true"]:hover {
+      background: #f2c628;
+      color: #33251c;
+      font-weight: 700;
+    }
+
+    /* Action buttons: icon + label; copy is the main one */
+    .share-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+    }
+
+    .share-copy {
       background: var(--brown, #65501b);
       color: #fffef7;
-      box-shadow: none;
+    }
+
+    .share-btn.share-alt {
+      background: #fffef7;
+      color: var(--brown, #65501b);
+      box-shadow: inset 0 0 0 1.5px #c9a73a;
+    }
+
+    .share-btn.share-alt:hover {
+      background: #fff1b8;
+      color: #33251c;
+    }
+
+    .share-highlight label[for="share-message"] {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 650px) {
+      .share-highlight .share-message {
+        min-height: 210px;
+      }
+
+      .script-tabs {
+        display: flex;
+      }
+
+      .script-tab {
+        flex: 1 1 100%;
+        text-align: left;
+      }
     }
 
     .share-thanks {
@@ -651,18 +712,19 @@
       <h2 id="connect-heading">Passing my name along</h2>
 
       <p>
-        No formal introduction needed. Pick the kind of business you're
-        thinking of, then copy the message or send it straight to WhatsApp
-        or email. Add their name and it's ready to go.
+        If someone comes to mind, I'd be so grateful if you shared my page
+        with them. To make it easier, I've drafted a short message you can
+        send as it is, or put into your own words.
       </p>
 
-      <div class="script-tabs" role="group" aria-label="Choose the kind of business">
+      <p class="script-label" id="script-label">Who are you thinking of?</p>
+      <div class="script-tabs" role="group" aria-labelledby="script-label">
         <button type="button" class="script-tab" data-script="coach" aria-pressed="true">Coach or course creator</button>
         <button type="button" class="script-tab" data-script="service" aria-pressed="false">Service business</button>
         <button type="button" class="script-tab" data-script="local" aria-pressed="false">Local business</button>
       </div>
 
-      <label for="share-message"><strong>A message you can send</strong></label>
+      <label for="share-message"><strong>Your message</strong></label>
 
       <textarea
         id="share-message"
@@ -671,21 +733,21 @@
       >Hi! You mentioned your inquiries and client follow-ups are all over the place. You should talk to Anne from Digitally Anne. She's a HighLevel Certified Admin who sets up bookings, onboarding and follow-ups for coaches and course creators, so no client slips through the cracks. Here's her page:</textarea>
 
       <div class="share-actions">
-        <button type="button" id="copy-message">Copy message</button>
+        <button type="button" id="copy-message" class="share-btn share-copy"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy message</span></button>
 
         <a
-          class="button button-light"
+          class="button share-btn share-alt"
           id="share-whatsapp"
           href="https://wa.me/"
           target="_blank"
           rel="noopener noreferrer"
-        >Share on WhatsApp</a>
+        ><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.4 7.5L3.5 20.5l1.4-4.4A8.5 8.5 0 1 1 20.5 11.6z"/><path d="M9 10.5h6M9 13.5h4"/></svg><span>Share on WhatsApp</span></a>
 
         <a
-          class="button button-light"
+          class="button share-btn share-alt"
           id="share-email"
           href="mailto:"
-        >Share by email</a>
+        ><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg><span>Share by email</span></a>
       </div>
 
       <p id="share-status" class="help share-note" role="status" aria-live="polite">
@@ -694,8 +756,8 @@
       </p>
 
       <p class="share-note">
-        Prefer to introduce us directly? That's lovely too. Just check
-        they're happy to be introduced first.
+        If you'd rather introduce us yourself, that would be wonderful too.
+        Just check first that they're open to it.
       </p>
 
       <p class="share-thanks"><span aria-hidden="true">✦</span> <strong>Thank you for thinking of me.</strong> Every intro helps a business get its time back. I appreciate every one. 💛</p>
@@ -782,7 +844,7 @@
 
     const messageField = document.getElementById("share-message");
     // Share the homepage, not this "refer Anne" page, with the person being referred.
-    const pageUrl = window.location.origin + "/";
+    const pageUrl = "https://support.michelleannalopez.com/";
     const subject = "Thought of you: Anne from Digitally Anne";
     const scripts = {
       coach: "Hi! You mentioned your inquiries and client follow-ups are all over the place. You should talk to Anne from Digitally Anne. She's a HighLevel Certified Admin who sets up bookings, onboarding and follow-ups for coaches and course creators, so no client slips through the cracks. Here's her page:",
@@ -806,7 +868,7 @@
         messageField.value = scripts[tab.dataset.script];
         updateShareLinks();
         document.getElementById("share-status").textContent =
-          "Message updated. Copy it or send it straight from the buttons below.";
+          "Message updated. Copy it, or send it with the buttons below.";
       });
     });
     updateShareLinks();
@@ -817,6 +879,9 @@
       try {
         await navigator.clipboard.writeText(text);
         status.textContent = "Message copied! Add their name and send it your way.";
+        const label = document.querySelector("#copy-message span");
+        label.textContent = "Copied!";
+        setTimeout(() => { label.textContent = "Copy message"; }, 2000);
       } catch (error) {
         messageField.focus();
         messageField.select();
