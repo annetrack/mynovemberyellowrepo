@@ -12,14 +12,20 @@ const ALLOWED_MIME_TYPES = new Set([
 const safe = (value, max = 500) =>
   String(value ?? "").trim().slice(0, max);
 
+// Returns the customer-facing reference ("Ref # 20261108-A1B2C3") and a
+// storage-safe key ("20261108-A1B2C3"). The display reference contains a space
+// and "#", which break Storage URLs ("#" starts a URL fragment), so it must
+// never be used inside a file path.
 function makeOrderRef() {
-  return (
-    "DA-" +
+  const key =
     new Date().toISOString().slice(0, 10).replace(/-/g, "") +
     "-" +
-    crypto.randomBytes(3).toString("hex").toUpperCase()
-  );
+    crypto.randomBytes(3).toString("hex").toUpperCase();
+  return { ref: "Ref # " + key, key };
 }
+
+// Encode each path segment so object paths are always sent literally.
+const storagePath = (path) => String(path).split("/").map(encodeURIComponent).join("/");
 
 function config() {
   const base = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
@@ -63,35 +69,35 @@ async function insertRow(table, data) {
   }
 }
 
+function htmlEscape(value) {
+  return String(value ?? "").replace(/[&<>\"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
+  })[character]);
+}
+
 async function sendConfirmationEmail(order) {
   const apiKey = process.env.BREVO_API_KEY;
   const senderEmail = process.env.BREVO_SENDER_EMAIL;
-  const templateId = Number(process.env.BREVO_TEMPLATE_ID);
-
-  if (
-    !apiKey ||
-    !senderEmail ||
-    !Number.isInteger(templateId) ||
-    templateId < 1
-  ) {
-    return { sent: false, reason: "missing_or_invalid_brevo_config" };
+  if (!apiKey || !senderEmail) {
+    return { sent: false, reason: "missing_brevo_api_key_or_sender_email" };
   }
 
-  const orderType =
-    order.checkout_type === "support"
-      ? "Support"
-      : order.checkout_type === "products"
-        ? "Products"
-        : order.checkout_type === "product"
-          ? "Product"
-          : safe(order.checkout_type, 80);
+  const amount = Number(order.amount_php).toLocaleString("en-PH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const customerName = [order.first_name, order.last_name].filter(Boolean).join(" ") || order.email;
+  const orderType = order.checkout_type === "support"
+    ? "Support"
+    : order.checkout_type === "products"
+      ? "Products"
+      : order.checkout_type === "product"
+        ? "Product"
+        : safe(order.checkout_type, 80);
 
-  const amount =
-    "PHP " +
-    Number(order.amount_php).toLocaleString("en-PH", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+  // Preserve the existing Moolah received  🎉email. The Paid and Rejected emails
+  // use their separate Brevo templates in api/admin.js.
+  const htmlContent = `<div style="font-family:Arial,sans-serif;color:#35291f;line-height:1.6"><h2>We received the moolah!  💸</h2><p>Hi ${htmlEscape(customerName)},</p><p>Thank you for supporting Digitally Anne! 💛 We’ve received your submission and payment details. Your transaction is now pending manual verification.</p><p><strong>Reference:</strong> ${htmlEscape(order.order_ref)}<br><strong>Item:</strong> ${htmlEscape(order.product_name || orderType)}<br><strong>Amount:</strong> PHP ${amount}<br><strong>Payment method:</strong> ${htmlEscape(safe(order.payment_method, 20).toUpperCase())}</p><p>This email is not payment confirmation. We’ll update you after reviewing the payment.</p><p>Thank you for supporting Digitally Anne! 💛</p><p>Warmly,<br>Anne<br>Digitally Anne</p></div>`;
 
   try {
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -102,39 +108,20 @@ async function sendConfirmationEmail(order) {
         accept: "application/json",
       },
       body: JSON.stringify({
-        sender: {
-          email: senderEmail,
-          name: process.env.BREVO_SENDER_NAME || "Digitally Anne",
-        },
-        to: [
-          {
-            email: order.email,
-            name:
-              [order.first_name, order.last_name].filter(Boolean).join(" ") ||
-              order.email,
-          },
-        ],
-        templateId,
-        params: {
-          first_name: order.first_name || "",
-          order_reference: order.order_ref,
-          order_type: orderType,
-          amount,
-          payment_method: safe(order.payment_method, 20).toUpperCase(),
-        },
+        sender: { email: senderEmail, name: process.env.BREVO_SENDER_NAME || "Digitally Anne" },
+        to: [{ email: order.email, name: customerName }],
+        subject: `We received your order 🎉 · ${safe(order.order_ref, 100)}`,
+        htmlContent,
       }),
     });
-
-    const result = await readResponse(response);
-
+    const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error("Brevo email failed:", response.status, result);
+      console.error("Brevo order-received email failed:", response.status, result);
       return { sent: false, reason: `brevo_http_${response.status}` };
     }
-
     return { sent: true, messageId: result.messageId || null };
   } catch (error) {
-    console.error("Brevo request failed:", error.message);
+    console.error("Brevo order-received request failed:", error.message);
     return { sent: false, reason: "brevo_request_failed" };
   }
 }
@@ -169,8 +156,9 @@ module.exports = async function handler(req, res) {
   try {
     ({ base, key } = config());
   } catch {
+    console.error("Checkout storage is not configured: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is missing.");
     return res.status(500).json({
-      error: "Checkout storage is not configured.",
+      error: "Checkout storage is not configured for this deployment. In Vercel, set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for the Preview or Production environment you are testing, then redeploy.",
     });
   }
 
@@ -279,7 +267,7 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const orderRef = makeOrderRef();
+    const { ref: orderRef, key: orderKey } = makeOrderRef();
     const proof = body.proof_file;
 
     if (proof && proof.data) {
@@ -306,10 +294,10 @@ module.exports = async function handler(req, res) {
         "application/pdf": "pdf",
       }[mime];
 
-      proofPath = `${orderRef}/${crypto.randomBytes(12).toString("hex")}.${extension}`;
+      proofPath = `${orderKey}/${crypto.randomBytes(12).toString("hex")}.${extension}`;
 
       const upload = await fetch(
-        `${base}/storage/v1/object/payment-proofs/${proofPath}`,
+        `${base}/storage/v1/object/payment-proofs/${storagePath(proofPath)}`,
         {
           method: "POST",
           headers: {
@@ -345,7 +333,7 @@ module.exports = async function handler(req, res) {
       paypal_transaction_id:
         method === "paypal" ? safe(body.paypal_transaction_id, 150) || null : null,
       proof_path: proofPath,
-      status: "under_review",
+      status: "received",
       created_at: now,
       updated_at: now,
     };
@@ -362,7 +350,7 @@ module.exports = async function handler(req, res) {
       console.error("Order insert failed:", orderResponse.status, inserted);
 
       if (proofPath) {
-        await fetch(`${base}/storage/v1/object/payment-proofs/${proofPath}`, {
+        await fetch(`${base}/storage/v1/object/payment-proofs/${storagePath(proofPath)}`, {
           method: "DELETE",
           headers: {
             apikey: key,
@@ -418,8 +406,8 @@ module.exports = async function handler(req, res) {
       await insertRow("order_status_history", {
         order_id: savedOrder.id,
         old_status: null,
-        new_status: "under_review",
-        note: "Checkout submitted by customer; awaiting manual verification.",
+        new_status: "received",
+        note: "Checkout submitted by customer; payment proof awaiting manual review.",
         changed_by: "system",
       });
     } catch (error) {
@@ -437,7 +425,7 @@ module.exports = async function handler(req, res) {
     return res.status(201).json({
       ok: true,
       order_ref: orderRef,
-      status: "under_review",
+      status: "received",
       email_sent: mailResult.sent,
       warnings,
       message: mailResult.sent
@@ -448,7 +436,7 @@ module.exports = async function handler(req, res) {
     console.error("Checkout error:", error.message);
 
     if (!orderSaved && proofPath) {
-      await fetch(`${base}/storage/v1/object/payment-proofs/${proofPath}`, {
+      await fetch(`${base}/storage/v1/object/payment-proofs/${storagePath(proofPath)}`, {
         method: "DELETE",
         headers: {
           apikey: key,

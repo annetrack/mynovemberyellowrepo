@@ -1,11 +1,307 @@
-const safe=(v,n=500)=>String(v??'').trim().slice(0,n);
-const json=(res,status,obj)=>res.status(status).json(obj);
-async function supa(path,key,opts={}){return fetch(`${process.env.SUPABASE_URL.replace(/\/$/,'')}${path}`,{...opts,headers:{apikey:key,Authorization:`Bearer ${key}`,'Content-Type':'application/json',...(opts.headers||{})}})}
-async function mail(order,status){if(!process.env.BREVO_API_KEY||!process.env.BREVO_SENDER_EMAIL)return;const subject=status==='paid'?`Payment confirmed · ${order.order_ref}`:status==='rejected'?`Payment needs attention · ${order.order_ref}`:`Checkout update · ${order.order_ref}`;const msg=status==='paid'?'Your payment has been verified. Thank you.':status==='rejected'?'We could not verify the payment yet. Please check the details or contact us for help.':`Your order status is now ${status.replace('_',' ')}.`;await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':process.env.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{email:process.env.BREVO_SENDER_EMAIL,name:process.env.BREVO_SENDER_NAME||'Digitally Anne'},to:[{email:order.email}],subject,htmlContent:`<div style="font-family:Arial,sans-serif;color:#3b2a20;line-height:1.6"><h2>${subject}</h2><p>${msg}</p><p>Reference: <strong>${order.order_ref}</strong></p><p>Digitally Anne</p></div>`})});}
-module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return json(res,405,{error:'POST only'});const base=(process.env.SUPABASE_URL||'').replace(/\/$/,'');const key=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!base||!key)return json(res,500,{error:'Server storage not configured'});const token=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'');if(!token)return json(res,401,{error:'Sign in required'});try{const who=await fetch(`${base}/auth/v1/user`,{headers:{apikey:process.env.SUPABASE_ANON_KEY||key,Authorization:`Bearer ${token}`}});if(!who.ok)return json(res,401,{error:'Session expired'});const user=await who.json();const admin=await supa(`/rest/v1/admin_profiles?select=user_id&user_id=eq.${encodeURIComponent(user.id)}&limit=1`,key);const admins=await admin.json();if(!admin.ok||!admins.length)return json(res,403,{error:'Admin access not granted. Add your authenticated user to admin_profiles.'});const b=req.body||{};const action=safe(b.action,40);
-if(action==='orders'){const r=await supa(`/rest/v1/orders?select=*&order=created_at.desc&limit=200`,key);return json(res,r.status,await r.json());}
-if(action==='products'){const r=await supa(`/rest/v1/products?select=*&order=created_at.desc`,key);return json(res,r.status,await r.json());}
-if(action==='save_product'){const x=b.product||{};const product={slug:safe(x.slug,100).toLowerCase().replace(/[^a-z0-9-]/g,'-'),name:safe(x.name,150),description:safe(x.description,3000),price_php:Number(x.price_php),image_url:safe(x.image_url,1000)||null,published:!!x.published,archived:!!x.archived,updated_at:new Date().toISOString()};if(!product.name||!product.slug||!Number.isFinite(product.price_php)||product.price_php<0)return json(res,400,{error:'Name, slug and valid price are required'});let path='/rest/v1/products';let method='POST';if(x.id){path+=`?id=eq.${encodeURIComponent(x.id)}`;method='PATCH';}const r=await supa(path,key,{method,headers:{Prefer:'return=representation'},body:JSON.stringify(product)});return json(res,r.status,await r.json());}
-if(action==='update_status'){const id=safe(b.id,60),status=safe(b.status,30),note=safe(b.note,1000);if(!['pending_payment','under_review','paid','rejected','cancelled'].includes(status))return json(res,400,{error:'Invalid status'});const oldR=await supa(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=*`,key);const oldArr=await oldR.json();if(!oldArr.length)return json(res,404,{error:'Order not found'});const old=oldArr[0];const r=await supa(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}`,key,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({status,admin_notes:note,updated_at:new Date().toISOString()})});const updated=(await r.json())[0];if(!r.ok)return json(res,r.status,updated);await supa('/rest/v1/order_status_history',key,{method:'POST',body:JSON.stringify({order_id:id,old_status:old.status,new_status:status,note,changed_by:user.email})});try{await mail(updated,status)}catch(e){console.error('Brevo status email failed',e.message)}return json(res,200,{ok:true,order:updated});}
-if(action==='proof_url'){const id=safe(b.id,60);const r=await supa(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=proof_path`,key);const a=await r.json();if(!a.length||!a[0].proof_path)return json(res,404,{error:'No proof file attached'});const signed=await fetch(`${base}/storage/v1/object/sign/payment-proofs/${a[0].proof_path}`,{method:'POST',headers:{apikey:key,Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:120})});const d=await signed.json();if(!signed.ok)return json(res,502,{error:'Could not create private proof link'});return json(res,200,{url:`${base}/storage/v1${d.signedURL.startsWith('/')?d.signedURL:`/${d.signedURL}`}`});}
-return json(res,400,{error:'Unknown admin action'});}catch(e){console.error(e);return json(res,500,{error:'Admin request failed'});}};
+ 'use strict';
+
+const safe = (value, max = 500) => String(value ?? '').trim().slice(0, max);
+const json = (res, status, body) => res.status(status).json(body);
+
+async function supa(path, key, options = {}) {
+  const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  return fetch(`${base}${path}`, {
+    ...options,
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
+    },
+  });
+}
+
+async function readJson(response) {
+  const text = await response.text();
+  if (!text) return null;
+  try { return JSON.parse(text); } catch { return { message: text }; }
+}
+
+function fullName(order) {
+  return [order.first_name, order.last_name].map(v => safe(v, 100)).filter(Boolean).join(' ');
+}
+
+function templateForStatus(status) {
+  // Configure these as Vercel Environment Variables using the numeric Brevo
+  // template IDs shown in Brevo (not the template's position in a list).
+  const map = {
+    paid: process.env.BREVO_PAID_TEMPLATE_ID,
+    rejected: process.env.BREVO_REJECTED_TEMPLATE_ID,
+  };
+  const raw = map[status];
+  if (!raw) return null;
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+function statusEventType(status) {
+  return `status_${status}`;
+}
+
+async function recordEmailEvent(key, order, status, outcome, messageId = null, errorMessage = null) {
+  try {
+    const response = await supa('/rest/v1/email_events', key, {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        order_id: order.id,
+        event_type: statusEventType(status),
+        recipient: order.email,
+        provider_message_id: messageId,
+        outcome: safe(errorMessage ? `${outcome}: ${errorMessage}` : outcome, 500),
+      }),
+    });
+    if (!response.ok) {
+      console.error('Could not record email event:', response.status, await response.text());
+    }
+  } catch (error) {
+    // Do not roll back an already-saved order just because logging failed.
+    console.error('Email-event logging failed:', error.message);
+  }
+}
+
+async function sendStatusTemplate(key, order, status) {
+  const apiKey = process.env.BREVO_API_KEY;
+  const senderEmail = process.env.BREVO_SENDER_EMAIL;
+  const templateId = templateForStatus(status);
+
+  if (!apiKey || !senderEmail || !templateId) {
+    const reason = !apiKey
+      ? 'BREVO_API_KEY is missing'
+      : !senderEmail
+        ? 'BREVO_SENDER_EMAIL is missing'
+        : `Brevo template ID for status "${status}" is missing or invalid`;
+    await recordEmailEvent(key, order, status, 'failed', null, reason);
+    return { sent: false, reason };
+  }
+
+  const amount = `PHP ${Number(order.amount_php || 0).toLocaleString('en-PH', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+  const params = {
+    first_name: safe(order.first_name, 100),
+    customer_name: fullName(order) || safe(order.email, 254),
+    order_reference: safe(order.order_ref, 100),
+    amount,
+    payment_method: safe(order.payment_method, 30).toUpperCase(),
+    status,
+    admin_note: safe(order.admin_notes, 1000),
+    product_name: safe(order.product_name, 200),
+  };
+
+  try {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': apiKey,
+        'Content-Type': 'application/json',
+        accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: {
+          email: senderEmail,
+          name: process.env.BREVO_SENDER_NAME || 'Digitally Anne',
+        },
+        to: [{ email: order.email, name: fullName(order) || order.email }],
+        templateId,
+        params,
+      }),
+    });
+
+    const result = await readJson(response);
+    if (!response.ok) {
+      const reason = `Brevo HTTP ${response.status}: ${safe(result?.message || result?.code || 'send failed', 300)}`;
+      console.error('Brevo status email failed:', reason);
+      await recordEmailEvent(key, order, status, 'failed', null, reason);
+      return { sent: false, reason };
+    }
+
+    const messageId = result?.messageId || null;
+    await recordEmailEvent(key, order, status, 'sent', messageId);
+    return { sent: true, messageId };
+  } catch (error) {
+    console.error('Brevo request failed:', error.message);
+    await recordEmailEvent(key, order, status, 'failed', null, error.message);
+    return { sent: false, reason: 'Brevo request failed' };
+  }
+}
+
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return json(res, 405, { error: 'POST only' });
+
+  const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !serviceKey) return json(res, 500, { error: 'Server storage not configured' });
+
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!token) return json(res, 401, { error: 'Sign in required' });
+
+  try {
+    const who = await fetch(`${base}/auth/v1/user`, {
+      headers: {
+        apikey: process.env.SUPABASE_ANON_KEY || serviceKey,
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    if (!who.ok) return json(res, 401, { error: 'Session expired' });
+    const user = await who.json();
+
+    const adminResponse = await supa(
+      `/rest/v1/admin_profiles?select=user_id&user_id=eq.${encodeURIComponent(user.id)}&limit=1`,
+      serviceKey,
+    );
+    const admins = await readJson(adminResponse);
+    if (!adminResponse.ok || !Array.isArray(admins) || !admins.length) {
+      return json(res, 403, { error: 'Admin access not granted. Add your authenticated user to admin_profiles.' });
+    }
+
+    const body = req.body || {};
+    const action = safe(body.action, 40);
+
+    if (action === 'orders') {
+      const response = await supa('/rest/v1/orders?select=*&order=created_at.desc&limit=200', serviceKey);
+      return json(res, response.status, await readJson(response));
+    }
+
+    if (action === 'products') {
+      const response = await supa('/rest/v1/products?select=*&order=created_at.desc', serviceKey);
+      return json(res, response.status, await readJson(response));
+    }
+
+    if (action === 'save_product') {
+      const input = body.product || {};
+      const product = {
+        slug: safe(input.slug, 100).toLowerCase().replace(/[^a-z0-9-]/g, '-'),
+        name: safe(input.name, 150),
+        description: safe(input.description, 3000),
+        price_php: Number(input.price_php),
+        image_url: safe(input.image_url, 1000) || null,
+        published: !!input.published,
+        archived: !!input.archived,
+        updated_at: new Date().toISOString(),
+      };
+      if (!product.name || !product.slug || !Number.isFinite(product.price_php) || product.price_php < 0) {
+        return json(res, 400, { error: 'Name, slug and valid price are required' });
+      }
+      let path = '/rest/v1/products';
+      let method = 'POST';
+      if (input.id) {
+        path += `?id=eq.${encodeURIComponent(input.id)}`;
+        method = 'PATCH';
+      }
+      const response = await supa(path, serviceKey, {
+        method,
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(product),
+      });
+      const saved = await readJson(response);
+      if (!response.ok) {
+        const duplicate = response.status === 409 || saved?.code === '23505';
+        return json(res, response.status, {
+          error: duplicate ? 'That URL slug is already used by another product.' : (saved?.message || 'Could not save product'),
+        });
+      }
+      return json(res, 200, saved);
+    }
+
+    if (action === 'update_status') {
+      const id = safe(body.id, 60);
+      const status = safe(body.status, 30);
+      const note = safe(body.note, 1000);
+      // Must match the orders_status_check constraint in Supabase.
+      const allowedStatuses = ['received', 'paid', 'rejected'];
+      if (!id || !allowedStatuses.includes(status)) return json(res, 400, { error: 'Invalid order ID or status' });
+
+      const oldResponse = await supa(
+        `/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=*`,
+        serviceKey,
+      );
+      const oldOrders = await readJson(oldResponse);
+      if (!oldResponse.ok) return json(res, oldResponse.status, oldOrders);
+      if (!Array.isArray(oldOrders) || !oldOrders.length) return json(res, 404, { error: 'Order not found' });
+      const oldOrder = oldOrders[0];
+      const statusChanged = oldOrder.status !== status;
+
+      const updateResponse = await supa(
+        `/rest/v1/orders?id=eq.${encodeURIComponent(id)}`,
+        serviceKey,
+        {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({ status, admin_notes: note, updated_at: new Date().toISOString() }),
+        },
+      );
+      const updatedRows = await readJson(updateResponse);
+      if (!updateResponse.ok) return json(res, updateResponse.status, updatedRows);
+      const updatedOrder = Array.isArray(updatedRows) ? updatedRows[0] : null;
+      if (!updatedOrder) return json(res, 500, { error: 'Order status was not returned after update' });
+
+      if (statusChanged) {
+        const historyResponse = await supa('/rest/v1/order_status_history', serviceKey, {
+          method: 'POST',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({
+            order_id: id,
+            old_status: oldOrder.status,
+            new_status: status,
+            note,
+            changed_by: user.email || null,
+          }),
+        });
+        if (!historyResponse.ok) console.error('Status history write failed:', historyResponse.status, await historyResponse.text());
+      }
+
+      // Send only when the status actually transitions into one of these states.
+      // Initial checkout confirmation remains handled by api/submit-checkout.js.
+      let email = { sent: false, skipped: true, reason: 'No email configured for this status transition' };
+      const emailStatuses = ['paid', 'rejected'];
+      if (statusChanged && emailStatuses.includes(status)) {
+        email = await sendStatusTemplate(serviceKey, updatedOrder, status);
+      }
+
+      return json(res, 200, {
+        ok: true,
+        order: updatedOrder,
+        email,
+        message: email.sent
+          ? 'Order updated and status email accepted by Brevo.'
+          : email.skipped
+            ? 'Order updated. No status email was triggered.'
+            : 'Order updated, but the status email failed. Check email_events and Vercel logs.',
+      });
+    }
+
+    if (action === 'proof_url') {
+      const id = safe(body.id, 60);
+      const response = await supa(`/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=proof_path`, serviceKey);
+      const rows = await readJson(response);
+      if (!response.ok) return json(res, response.status, rows);
+      if (!Array.isArray(rows) || !rows.length || !rows[0].proof_path) {
+        return json(res, 404, { error: 'No proof file attached' });
+      }
+      const signed = await fetch(`${base}/storage/v1/object/sign/payment-proofs/${String(rows[0].proof_path).split('/').map(encodeURIComponent).join('/')}`, {
+        method: 'POST',
+        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expiresIn: 120 }),
+      });
+      const data = await readJson(signed);
+      if (!signed.ok) return json(res, 502, { error: 'Could not create private proof link' });
+      return json(res, 200, {
+        url: `${base}/storage/v1${String(data.signedURL || '').startsWith('/') ? data.signedURL : `/${data.signedURL}`}`,
+      });
+    }
+
+    return json(res, 400, { error: 'Unknown admin action' });
+  } catch (error) {
+    console.error('Admin API failed:', error);
+    return json(res, 500, { error: 'Admin request failed' });
+  }
+};

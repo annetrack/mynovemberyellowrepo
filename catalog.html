@@ -1,3 +1,546 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Products & Services · Digitally Anne</title><link rel="stylesheet" href="/assets/styles.css"></head><body><header class="wrap topbar"><a class="brand" href="/"><span class="brand-mark">A</span><span>Digitally Anne<small>Products &amp; services</small></span></a><a class="back" href="/">← Back</a></header><main class="wrap page-shell" style="max-width:1120px"><div class="eyebrow">Choose what you need</div><h1 class="page-title">Products &amp; services</h1><p class="lead">Select one or more items. Your order summary updates as you go.</p><div class="catalog-layout"><section id="items" class="catalog-items"><div class="empty-state">Loading published offerings…</div></section><aside class="summary-card"><h2>Your selection</h2><div id="summaryItems" class="summary-items"><p class="help">Select an item to start your summary.</p></div><div class="summary-total"><span>Total</span><strong id="total">₱0.00</strong></div><button id="continue" style="width:100%;margin-top:18px" disabled>Continue to checkout ↗</button><p class="help" style="margin-bottom:0">Payment is reviewed manually after submission.</p></aside></div></main><footer class="wrap footer"><span>© <span id="year"></span> Digitally Anne</span><span>Clear details. Straightforward checkout.</span></footer><script>
-const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});let products=[],selected=new Set();$('year').textContent=new Date().getFullYear();function renderSummary(){const chosen=products.filter(p=>selected.has(p.id));$('summaryItems').innerHTML=chosen.length?chosen.map(p=>`<div class="summary-item"><span>${esc(p.name)}</span><strong>${money(p.price_php)}</strong></div>`).join(''):'<p class="help">Select an item to start your summary.</p>';$('total').textContent=money(chosen.reduce((s,p)=>s+Number(p.price_php),0));$('continue').disabled=!chosen.length;document.querySelectorAll('.select-card').forEach(c=>c.classList.toggle('selected',selected.has(c.dataset.id)))}function renderProducts(){if(!products.length){$('items').innerHTML='<div class="empty-state"><h3>No offerings published yet</h3><p>Products and services will appear here when they are ready.</p></div>';return}$('items').innerHTML=products.map(p=>`<article class="select-card" data-id="${esc(p.id)}"><div class="product-image">${p.image_url?`<img src="${esc(p.image_url)}" alt="${esc(p.name)}">`:`<div class="placeholder">${esc(p.name)}</div>`}</div><div class="product-body"><h3>${esc(p.name)}</h3><p>${esc(p.description||'A Digitally Anne offering.')}</p><div class="select-row"><label><input type="checkbox" data-select="${esc(p.id)}"> Add item</label><strong class="price" style="margin:0">${money(p.price_php)}</strong></div></div></article>`).join('');document.querySelectorAll('[data-select]').forEach(el=>el.onchange=()=>{el.checked?selected.add(el.dataset.select):selected.delete(el.dataset.select);renderSummary()})}fetch('/api/products').then(r=>r.ok?r.json():Promise.reject()).then(d=>{products=Array.isArray(d)?d:[];renderProducts();renderSummary()}).catch(()=>$('items').innerHTML='<div class="empty-state">The catalogue is temporarily unavailable. Please try again later.</div>');$('continue').onclick=()=>{const cart=products.filter(p=>selected.has(p.id)).map(p=>({id:p.id,slug:p.slug,name:p.name,price_php:Number(p.price_php)}));if(!cart.length)return;sessionStorage.setItem('daCheckoutCart',JSON.stringify(cart));sessionStorage.removeItem('daCheckoutDetails');location.href='/checkout.html?type=cart'};
-</script></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Products & Services · Digitally Anne</title>
+<link rel="stylesheet" href="/assets/styles.css">
+
+<style>
+/* Only the new expanded-card interaction is styled here. */
+#productExpandOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(35, 28, 20, .58);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 1;
+  transition: opacity .22s ease;
+}
+
+#productExpandOverlay[hidden] {
+  display: none;
+}
+
+#productExpandOverlay.closing {
+  opacity: 0;
+}
+
+#productExpandPanel {
+  position: relative;
+  width: min(760px, 100%);
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 24px;
+  border-radius: 18px;
+  background: #fffdf8;
+  box-shadow: 0 24px 80px rgba(0,0,0,.28);
+  transform: translateY(10px) scale(.96);
+  opacity: 0;
+  transition: transform .25s ease, opacity .25s ease;
+}
+
+#productExpandOverlay.open #productExpandPanel {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+#productExpandClose {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -10px -10px 8px 12px;
+  border: 1px solid #e8dfd1;
+  border-radius: 50%;
+  background: #fff;
+  color: #29251f;
+  font-size: 27px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#productExpandClose:hover {
+  background: #fff0c7;
+}
+
+#productExpandContent {
+  clear: both;
+}
+
+#productExpandContent .select-card {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  cursor: default;
+  transform: none !important;
+  box-shadow: none;
+}
+
+#productExpandContent .product-image {
+  width: 100%;
+  max-height: 360px;
+  overflow: hidden;
+}
+
+#productExpandContent .product-image img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  object-position: center;
+}
+
+#productExpandContent .product-body > p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+
+#productExpandContent .product-details-extra {
+  margin-top: 22px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+#productExpandContent .product-details-extra h3 {
+  margin: 20px 0 8px;
+}
+
+#productExpandContent .product-details-extra p {
+  white-space: pre-line;
+}
+
+#productExpandContent .product-details-extra ul {
+  padding-left: 22px;
+}
+
+body.product-expanded-open {
+  overflow: hidden;
+}
+
+@media (max-width: 600px) {
+  #productExpandOverlay {
+    padding: 10px;
+  }
+
+  #productExpandPanel {
+    width: 100%;
+    max-height: 92vh;
+    max-height: 92dvh;
+    padding: 16px;
+    border-radius: 15px;
+  }
+
+  #productExpandContent .product-image,
+  #productExpandContent .product-image img {
+    max-height: 250px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #productExpandOverlay,
+  #productExpandPanel {
+    transition: none;
+  }
+}
+</style>
+</head>
+
+<body>
+<header class="wrap topbar">
+  <a class="brand" href="/">
+    <span class="brand-mark">A</span>
+    <span>Digitally Anne<small>Products &amp; services</small></span>
+  </a>
+  <a class="back" href="/">← Back</a>
+</header>
+
+<main class="wrap page-shell" style="max-width:1120px">
+  <div class="eyebrow">Choose what you need</div>
+  <h1 class="page-title">Products &amp; services</h1>
+  <p class="lead">Select one or more items. Your order summary updates as you go.</p>
+
+  <div class="catalog-layout">
+    <section id="items" class="catalog-items">
+      <div class="empty-state">Loading published offerings…</div>
+    </section>
+
+    <aside class="summary-card">
+      <h2>Your selection</h2>
+      <div id="summaryItems" class="summary-items">
+        <p class="help">Select an item to start your summary.</p>
+      </div>
+      <div class="summary-total">
+        <span>Total</span>
+        <strong id="total">₱0.00</strong>
+      </div>
+      <button id="continue" style="width:100%;margin-top:18px" disabled>
+        Continue to checkout ↗
+      </button>
+      <p class="help" style="margin-bottom:0">
+        Payment is reviewed manually after submission.
+      </p>
+    </aside>
+  </div>
+</main>
+
+<footer class="wrap footer">
+  <span>© <span id="year"></span> Digitally Anne</span>
+  <span>Clear details. Straightforward checkout.</span>
+</footer>
+
+<!-- Expanded product preview -->
+<div id="productExpandOverlay" hidden>
+  <section
+    id="productExpandPanel"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Product details"
+    tabindex="-1"
+  >
+    <button id="productExpandClose" type="button" aria-label="Close product details">×</button>
+    <div id="productExpandContent"></div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+}[c]));
+
+const money = n => '₱' + Number(n || 0).toLocaleString('en-PH', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
+
+let products = [];
+let selected = new Set();
+let expandedProductId = null;
+let previousFocus = null;
+let closingTimer = null;
+
+$('year').textContent = new Date().getFullYear();
+
+function renderSummary() {
+  const chosen = products.filter(p => selected.has(String(p.id)));
+
+  $('summaryItems').innerHTML = chosen.length
+    ? chosen.map(p => `
+        <div class="summary-item">
+          <span>${esc(p.name)}</span>
+          <strong>${money(p.price_php)}</strong>
+        </div>
+      `).join('')
+    : '<p class="help">Select an item to start your summary.</p>';
+
+  $('total').textContent = money(
+    chosen.reduce((sum, p) => sum + Number(p.price_php || 0), 0)
+  );
+
+  $('continue').disabled = !chosen.length;
+
+  document.querySelectorAll('.select-card[data-id]').forEach(card => {
+    card.classList.toggle(
+      'selected',
+      selected.has(String(card.dataset.id))
+    );
+  });
+
+  document.querySelectorAll('[data-select]').forEach(input => {
+    input.checked = selected.has(String(input.dataset.select));
+  });
+
+  const expandedCheckbox = $('productExpandContent').querySelector('[data-select]');
+  if (expandedCheckbox && expandedProductId !== null) {
+    expandedCheckbox.checked = selected.has(expandedProductId);
+  }
+}
+
+function renderProducts() {
+  if (!products.length) {
+    $('items').innerHTML = `
+      <div class="empty-state">
+        <h3>No offerings published yet</h3>
+        <p>Products and services will appear here when they are ready.</p>
+      </div>
+    `;
+    return;
+  }
+
+  // Original card markup and classes are preserved.
+  $('items').innerHTML = products.map(p => `
+    <article
+      class="select-card"
+      data-id="${esc(p.id)}"
+      tabindex="0"
+      aria-label="View details for ${esc(p.name)}"
+    >
+      <div class="product-image">
+        ${p.image_url
+          ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}">`
+          : `<div class="placeholder">${esc(p.name)}</div>`
+        }
+      </div>
+
+      <div class="product-body">
+        <h3>${esc(p.name)}</h3>
+        <p>${esc(p.description || 'A Digitally Anne offering.')}</p>
+
+        <div class="select-row">
+          <label>
+            <input type="checkbox" data-select="${esc(p.id)}">
+            Add item
+          </label>
+          <strong class="price" style="margin:0">${money(p.price_php)}</strong>
+        </div>
+      </div>
+    </article>
+  `).join('');
+}
+
+/* Render extra detail fields only when the API supplies them. */
+function renderExtraDetail(title, value) {
+  if (value == null || value === '') return '';
+
+  let content = '';
+
+  if (Array.isArray(value)) {
+    content = '<ul>' + value.map(item => {
+      const text = typeof item === 'object'
+        ? (item.name || item.title || item.description || '')
+        : item;
+      return text ? `<li>${esc(text)}</li>` : '';
+    }).join('') + '</ul>';
+  } else if (typeof value === 'object') {
+    content = esc(value.description || value.text || value.content || '');
+  } else {
+    content = `<p>${esc(value)}</p>`;
+  }
+
+  return content ? `
+    <section class="product-details-extra">
+      <h3>${esc(title)}</h3>
+      ${content}
+    </section>
+  ` : '';
+}
+
+function openProductDetails(id, card) {
+  const product = products.find(p => String(p.id) === String(id));
+  if (!product) return;
+
+  clearTimeout(closingTimer);
+
+  expandedProductId = String(product.id);
+  previousFocus = card || document.activeElement;
+
+  // Clone the original card so its original layout stays untouched.
+  const expandedCard = card.cloneNode(true);
+
+  // The clone uses the same image, title, preview text, checkbox and price.
+  // Add the longer description and any available extra detail fields.
+  const body = expandedCard.querySelector('.product-body');
+
+  const fullDescription =
+    product.full_description ||
+    product.long_description ||
+    product.details_description;
+
+  let extraHTML = '';
+
+  if (fullDescription && fullDescription !== product.description) {
+    extraHTML += renderExtraDetail('Full description', fullDescription);
+  }
+
+  extraHTML += renderExtraDetail('Features', product.features);
+  extraHTML += renderExtraDetail('What’s included', product.includes);
+  extraHTML += renderExtraDetail('Deliverables', product.deliverables);
+  extraHTML += renderExtraDetail('How it works', product.process || product.how_it_works);
+
+  // Avoid repeating the same description in the extra section.
+  if (product.details && product.details !== product.description) {
+    extraHTML += renderExtraDetail('Additional details', product.details);
+  }
+
+  const extra = document.createElement('div');
+  extra.className = 'product-details-extra';
+  extra.innerHTML = extraHTML;
+  body.appendChild(extra);
+
+  // The expanded card's checkbox still controls the same cart selection.
+  const checkbox = expandedCard.querySelector('[data-select]');
+  checkbox.checked = selected.has(expandedProductId);
+  checkbox.addEventListener('change', () => {
+    toggleProduct(expandedProductId, checkbox.checked);
+  });
+
+  // The expanded copy must not open itself again when clicked.
+  expandedCard.removeAttribute('tabindex');
+  expandedCard.removeAttribute('aria-label');
+
+  $('productExpandContent').replaceChildren(expandedCard);
+
+  const overlay = $('productExpandOverlay');
+  overlay.hidden = false;
+  overlay.classList.remove('closing');
+
+  document.body.classList.add('product-expanded-open');
+
+  // Trigger the entrance animation after the panel becomes visible.
+  requestAnimationFrame(() => {
+    overlay.classList.add('open');
+    $('productExpandPanel').focus({ preventScroll: true });
+  });
+}
+
+function closeProductDetails() {
+  const overlay = $('productExpandOverlay');
+  if (overlay.hidden || overlay.classList.contains('closing')) return;
+
+  overlay.classList.remove('open');
+  overlay.classList.add('closing');
+
+  closingTimer = setTimeout(() => {
+    overlay.hidden = true;
+    overlay.classList.remove('closing');
+    $('productExpandContent').innerHTML = '';
+    document.body.classList.remove('product-expanded-open');
+
+    expandedProductId = null;
+
+    if (previousFocus && typeof previousFocus.focus === 'function') {
+      previousFocus.focus({ preventScroll: true });
+    }
+  }, 240);
+}
+
+function toggleProduct(id, checked) {
+  id = String(id);
+
+  if (checked) {
+    selected.add(id);
+  } else {
+    selected.delete(id);
+  }
+
+  renderSummary();
+}
+
+/* Clicking a card opens the expanded preview.
+   Clicking its checkbox or label keeps the normal selection behavior. */
+$('items').addEventListener('click', event => {
+  if (event.target.closest('input, label, button, a, select, textarea')) {
+    return;
+  }
+
+  const card = event.target.closest('.select-card');
+  if (card) openProductDetails(card.dataset.id, card);
+});
+
+$('items').addEventListener('keydown', event => {
+  const card = event.target.closest('.select-card');
+
+  if (!card || event.target !== card) return;
+
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    openProductDetails(card.dataset.id, card);
+  }
+});
+
+/* Keep checkbox behavior working on the original cards. */
+$('items').addEventListener('change', event => {
+  const checkbox = event.target.closest('[data-select]');
+  if (!checkbox) return;
+
+  toggleProduct(checkbox.dataset.select, checkbox.checked);
+});
+
+$('productExpandClose').addEventListener('click', closeProductDetails);
+
+$('productExpandOverlay').addEventListener('click', event => {
+  if (event.target === $('productExpandOverlay')) {
+    closeProductDetails();
+  }
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('productExpandOverlay').hidden) {
+    closeProductDetails();
+  }
+});
+
+/* Existing API loading and error handling retained. */
+fetch('/api/products')
+  .then(async r => {
+    const raw = await r.text();
+    let d = {};
+
+    try {
+      d = raw ? JSON.parse(raw) : {};
+    } catch {
+      throw Error(
+        `Invalid catalogue response (HTTP ${r.status}). Check the Vercel API deployment.`
+      );
+    }
+
+    if (!r.ok) {
+      throw Error(d.error || `Catalogue request failed (HTTP ${r.status}).`);
+    }
+
+    return d;
+  })
+  .then(d => {
+    products = Array.isArray(d) ? d : [];
+    renderProducts();
+    renderSummary();
+  })
+  .catch(err => {
+    $('items').innerHTML = `
+      <div class="empty-state">
+        ${esc(err.message || 'The catalogue is temporarily unavailable. Please try again later.')}
+      </div>
+    `;
+  });
+
+/* Existing checkout flow retained. */
+$('continue').onclick = () => {
+  const cart = products
+    .filter(p => selected.has(String(p.id)))
+    .map(p => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      price_php: Number(p.price_php)
+    }));
+
+  if (!cart.length) return;
+
+  sessionStorage.setItem('daCheckoutCart', JSON.stringify(cart));
+  sessionStorage.removeItem('daCheckoutDetails');
+  location.href = '/checkout.html?type=cart';
+};
+</script>
+</body>
+</html>
