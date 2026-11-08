@@ -379,8 +379,22 @@
     .share-footer-links {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px 16px;
-      margin-top: 10px;
+      align-items: baseline;
+      gap: 6px 16px;
+    }
+
+    /* Tighter bottom spacing on this page */
+    .share-shell {
+      padding-bottom: 28px;
+    }
+
+    .share-shell .referral-thanks {
+      margin-bottom: 0;
+    }
+
+    .share-footer {
+      padding: 20px 0 24px;
+      align-items: center;
     }
 
     @media (max-width: 650px) {
@@ -430,7 +444,7 @@
 
       <div class="share-hero-actions">
         <a class="button" href="#share">Share my page ↓</a>
-        <a class="button light" href="/p/strategycall">Need help yourself? Book a strategy call ↗</a>
+        <a class="button light" href="https://workwith.michelleannalopez.com/widget/booking/1XOGHUwX2GOLI8RzCCfg" target="_blank" rel="noopener">Need help yourself? Book a strategy call</a>
       </div>
     </section>
 
@@ -569,13 +583,13 @@
           href="https://wa.me/"
           target="_blank"
           rel="noopener noreferrer"
-        >Share on WhatsApp ↗</a>
+        >Share on WhatsApp</a>
 
         <a
           class="button button-light"
           id="share-email"
           href="mailto:"
-        >Share by email ↗</a>
+        >Share by email</a>
       </div>
 
       <p id="share-status" class="help share-note" role="status" aria-live="polite">
@@ -599,7 +613,7 @@
         </p>
       </div>
       <div class="help-cta-actions">
-        <a class="button" href="/p/strategycall">Book a strategy call ↗</a>
+        <a class="button" href="https://workwith.michelleannalopez.com/widget/booking/1XOGHUwX2GOLI8RzCCfg" target="_blank" rel="noopener">Book a strategy call</a>
         <a class="button light" href="/catalog.html">Browse products &amp; services</a>
       </div>
     </section>
@@ -617,24 +631,13 @@
 
   </main>
 
-  <footer class="wrap footer">
+  <footer class="wrap footer share-footer">
     <span>© <span id="year"></span> Digitally Anne</span>
 
-    <div>
-      <span>More about my work</span>
-      <div class="share-footer-links">
-        <a
-          href="https://ghljourney.michelleannalopez.com/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >My GoHighLevel journey ↗</a>
-
-        <a
-          href="https://www.linkedin.com/in/annafreedances/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >LinkedIn ↗</a>
-      </div>
+    <div class="share-footer-links">
+      <span>More about my work:</span>
+      <a href="https://ghlcertifiedadmin.michelleannalopez.com/" target="_blank" rel="noopener noreferrer">My GoHighLevel journey</a>
+      <a href="https://www.linkedin.com/in/annafreedances/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
     </div>
   </footer>
 
@@ -677,7 +680,7 @@
             <figcaption>
               <strong>${escapeHtml(t.author_name)}</strong>
               ${t.author_role ? `<small>${escapeHtml(t.author_role)}</small>` : ""}
-              ${t.source_url ? `<a href="${escapeHtml(t.source_url)}" target="_blank" rel="noopener">View original ↗</a>` : ""}
+              ${t.source_url ? `<a href="${escapeHtml(t.source_url)}" target="_blank" rel="noopener">View original</a>` : ""}
             </figcaption>
           </figure>`).join("");
         document.getElementById("testimonials-section").hidden = false;
