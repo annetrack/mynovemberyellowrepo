@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#fff7e9">
-<meta name="description" content="Digitally Anne — a thoughtful place to connect with digital work, products, and services.">
-<title>Digitally Anne · Good things move through exchange</title>
+<meta name="theme-color" content="#fff8d9">
+<meta name="description" content="Digitally Anne — creating useful micro-apps, experimenting with AI, and building thoughtful digital tools.">
+<title>Digitally Anne · Creating micro-apps that solve real problems</title>
 <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body class="home-page">
@@ -14,37 +14,78 @@
 <header class="wrap topbar home-topbar">
   <a class="brand" href="/" aria-label="Digitally Anne home">
     <span class="brand-mark">A</span>
-    <span class="brand-wording">Digitally Anne<small>Systems · Tools · Digital work</small></span>
+    <span class="brand-wording">Digitally Anne<small>Micro-apps · Systems · Experiments</small></span>
   </a>
-  <a class="google-admin-link" href="/admin" aria-label="Anne sign in with Google">
-    <span class="google-g" aria-hidden="true">G</span><span>Anne? Sign in with Google</span><span class="google-arrow">→</span>
-  </a>
+  <button class="google-admin-link" id="open-admin-login" type="button" aria-label="Admin sign in"><span class="admin-lock" aria-hidden="true">♙</span><span class="admin-link-label">Are you Anne? Admin sign in</span><span class="google-arrow" aria-hidden="true">↗</span></button>
 </header>
-<main class="wrap home-hero">
-  <section class="home-card">
-    <div class="eyebrow home-eyebrow">A space where value flows</div>
-    <h1>Good things move<br><em>through exchange.</em></h1>
-    <p class="intro">Choose how you'd like to connect with my work.</p>
+<main class="wrap welcome-hero">
+  <section class="welcome-copy" aria-labelledby="welcome-title">
+    <div class="eyebrow home-eyebrow">Micro apps · Automation · Digital systems</div>
+    <p class="welcome-kicker">DIGITALLY ANNE <span aria-hidden="true">✳</span></p>
+    <h1 id="welcome-title">I build micro-apps<br>and <em>smarter systems.</em></h1>
+    <p class="welcome-intro"><strong>Hi, I’m Anne.</strong> I build digital tools and business systems that help make everyday work easier. From custom micro-apps to workflow automation, I turn practical ideas into useful solutions.</p>
+    <p class="welcome-support">This is a small corner of my work: support the next experiment, explore something I’ve made, or connect me with someone who could use a hand.</p>
+    <div class="step-heading"><span>STEP 1</span><span class="step-line" aria-hidden="true"></span></div>
+    <h2 class="continue-title">How would you like to continue?</h2>
+    <p class="continue-hint">Choose the option that feels right for you.</p>
     <div class="choice-list">
       <a class="choice-link" href="/support.html">
-        <span class="choice-icon" aria-hidden="true">
-          <svg viewBox="0 0 48 48"><path d="M5 27.5 15.5 22l8.5 3 7.5-3L43 28l-15 11-13-6-10-5.5Z"/><path d="m15.5 22 8.5 4 7.5-4"/><path d="M24 18.5s-9-5.3-9-10.1a5.4 5.4 0 0 1 9-4 5.4 5.4 0 0 1 9 4c0 4.8-9 10.1-9 10.1Z"/></svg>
-        </span>
-        <span class="choice-copy"><strong>Support Anne</strong><small>Contribute an amount of your choice.</small></span>
-        <span class="choice-arrow" aria-hidden="true">→</span>
+        <span class="choice-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M5 27.5 15.5 22l8.5 3 7.5-3L43 28l-15 11-13-6-10-5.5Z"/><path d="m15.5 22 8.5 4 7.5-4"/><path d="M24 18.5s-9-5.3-9-10.1a5.4 5.4 0 0 1 9-4 5.4 5.4 0 0 1 9 4c0 4.8-9 10.1-9 10.1Z"/></svg></span>
+        <span class="choice-copy"><strong>Support my next experiment</strong><small>Help fund learning, tools, and time to build useful things.</small></span><span class="choice-arrow" aria-hidden="true">→</span>
       </a>
       <a class="choice-link" href="/catalog.html">
-        <span class="choice-icon" aria-hidden="true">
-          <svg viewBox="0 0 48 48"><path d="M13 17v-4a11 11 0 0 1 22 0v4"/><rect x="8" y="17" width="32" height="27" rx="4"/><path d="M24 26a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></svg>
-        </span>
-        <span class="choice-copy"><strong>Products &amp; Services</strong><small>Browse offerings and choose what you need.</small></span>
-        <span class="choice-arrow" aria-hidden="true">→</span>
+        <span class="choice-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M13 17v-4a11 11 0 0 1 22 0v4"/><rect x="8" y="17" width="32" height="27" rx="4"/><path d="M24 26a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></svg></span>
+        <span class="choice-copy"><strong>Explore products &amp; services</strong><small>Browse useful tools, resources, and services I offer.</small></span><span class="choice-arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="choice-link" href="/referrals.html">
+        <span class="choice-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="18" cy="15" r="7"/><path d="M5 38c1.5-8 6-12 13-12 4 0 7 1 9 4"/><path d="M29 13h13v13M42 13 26 29"/><path d="M28 35h14"/></svg></span>
+        <span class="choice-copy"><strong>Share my work</strong><small>Know someone who needs better systems? Make a warm introduction.</small></span><span class="choice-arrow" aria-hidden="true">→</span>
       </a>
     </div>
+    <p class="welcome-footnote"><span aria-hidden="true">✦</span> Built with curiosity, care, and a little help from AI.</p>
   </section>
+  <div class="welcome-visual" aria-label="Anne, wearing a yellow sweater, with her HighLevel Certified Admin badge">
+    <div class="visual-sun" aria-hidden="true"></div>
+    <div class="visual-ring" aria-hidden="true"></div>
+    <span class="visual-spark spark-one" aria-hidden="true">✦</span><span class="visual-spark spark-two" aria-hidden="true">✳</span>
+    <img class="welcome-portrait" src="/assets/anne-yellow-cutout.png" alt="Anne smiling in a yellow sweater with her Certified Admin badge" fetchpriority="high">
+    <div class="visual-caption"><span class="caption-dot"></span><span><strong>Learning by building</strong><small>One useful idea at a time</small></span></div>
+  </div>
 </main>
-<footer class="wrap footer home-footer"><span>© <span id="year"></span> Digitally Anne</span><span>Thoughtful tools. Clear exchanges.</span></footer>
+<footer class="wrap footer home-footer"><span>© <span id="year"></span> Digitally Anne</span><span>Curious mind. Useful tools. Real-world problems.</span></footer>
 </div>
-<script>document.getElementById('year').textContent=new Date().getFullYear()</script>
+
+<div class="auth-modal-backdrop" id="admin-auth-modal" aria-hidden="true">
+  <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="admin-auth-title">
+    <button class="auth-close" id="close-admin-login" type="button" aria-label="Close sign in">×</button>
+    <div class="eyebrow">Private workspace</div>
+    <h2 id="admin-auth-title">Are you Anne?</h2>
+    <p>Sign in to manage products, orders, and payment reviews. Customers can continue without an account.</p>
+    <form id="admin-login-form">
+      <label for="admin-email">Email address</label><input id="admin-email" type="email" autocomplete="username" required placeholder="you@example.com">
+      <label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" required placeholder="Your password">
+      <button class="auth-submit" type="submit" id="admin-email-submit">Sign in securely</button>
+    </form>
+    <a href="#" class="forgot-link" id="admin-forgot">Forgot password?</a>
+    <div class="auth-message" id="admin-auth-message" role="status" aria-live="polite"></div>
+    <p class="help">Only accounts explicitly approved for admin access can manage the store. Signing in alone does not grant admin permissions.</p>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script><script src="/config.js"></script>
+<script>document.getElementById('year').textContent=new Date().getFullYear();
+const modal=document.getElementById('admin-auth-modal'), msg=document.getElementById('admin-auth-message');
+const openLogin=()=>{modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');setTimeout(()=>document.getElementById('admin-email').focus(),50)};
+const closeLogin=()=>{modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');msg.textContent=''};
+document.getElementById('open-admin-login').addEventListener('click',openLogin);document.getElementById('close-admin-login').addEventListener('click',closeLogin);modal.addEventListener('click',e=>{if(e.target===modal)closeLogin()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLogin()});
+const cfg=window.APP_CONFIG||{};let authClient=null;
+if(cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&window.supabase) authClient=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+const setAuthMsg=t=>{msg.textContent=t};
+// If a Supabase magic-link callback lands on the homepage, let the client establish the session and send the admin back to the private workspace. Password recovery uses its dedicated reset page instead.
+const isRecoveryLink=/type=recovery/.test(location.hash);
+if(authClient && (location.hash.includes('access_token=') || new URLSearchParams(location.search).has('code'))){ authClient.auth.getSession().then(({data,error})=>{ if(error){console.error('Auth callback session error:',error.message);return;} if(data.session) location.replace(isRecoveryLink?'/reset-password.html':'/admin'); }); }
+document.getElementById('admin-login-form').addEventListener('submit',async e=>{e.preventDefault();if(!authClient){setAuthMsg('Admin sign-in is not configured yet.');return}const btn=document.getElementById('admin-email-submit');btn.disabled=true;setAuthMsg('Signing in…');try{const {error}=await authClient.auth.signInWithPassword({email:document.getElementById('admin-email').value.trim(),password:document.getElementById('admin-password').value});if(error)throw error;location.href='/admin'}catch(err){setAuthMsg(err.message||'Could not sign in. Please check your details.')}finally{btn.disabled=false}});
+
+document.getElementById('admin-forgot').addEventListener('click',async e=>{e.preventDefault();if(!authClient){setAuthMsg('Admin sign-in is not configured yet.');return}const email=document.getElementById('admin-email').value.trim();if(!email){setAuthMsg('Enter your email address first, then choose Forgot password.');return}try{const {error}=await authClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/reset-password.html'});if(error)throw error;setAuthMsg('If that email is registered, a password-reset link will be sent.')}catch(err){setAuthMsg(err.message||'Could not request a reset link.')}});</script>
 </body>
 </html>
