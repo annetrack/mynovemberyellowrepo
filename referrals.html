@@ -172,7 +172,7 @@
     }
 
     .testimonial {
-      flex: 0 0 min(420px, 86%);
+      flex: 0 0 min(560px, 92%);
       scroll-snap-align: start;
       margin: 0;
       padding: 22px;
@@ -225,6 +225,7 @@
 
     /* Call to action for people who need help themselves */
     .help-cta {
+      margin-top: 30px !important;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -321,6 +322,57 @@
 
     .best-when strong {
       font-weight: 700;
+    }
+
+    /* Referral box: highlighted, since it's the main action on this page */
+    .share-highlight {
+      background: #fff3c4;
+      border: 1px solid #e8cf6a;
+      box-shadow: 0 14px 34px rgba(101, 80, 27, .10);
+    }
+
+    .share-highlight .share-message {
+      background: #fffef7;
+    }
+
+    .script-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 4px 0 16px;
+    }
+
+    .script-tab {
+      background: #fffef7;
+      color: var(--brown, #65501b);
+      box-shadow: inset 0 0 0 1px #e1c867;
+      padding: 10px 16px;
+      font-size: .9rem;
+      min-height: 44px;
+    }
+
+    .script-tab:hover {
+      background: #fff1b8;
+      transform: none;
+    }
+
+    .script-tab[aria-pressed="true"],
+    .script-tab[aria-pressed="true"]:hover {
+      background: var(--brown, #65501b);
+      color: #fffef7;
+      box-shadow: none;
+    }
+
+    .share-thanks {
+      margin: 18px 0 0;
+      padding-top: 16px;
+      border-top: 1px solid #ead27a;
+      color: var(--brown, #65501b);
+      line-height: 1.6;
+    }
+
+    .share-thanks span {
+      color: #b08712;
     }
 
     .help-cta .cta-small {
@@ -594,14 +646,21 @@
       <div id="testimonial-list" class="testimonial-strip" tabindex="0" aria-label="Testimonials, scroll sideways for more"></div>
     </section>
 
-    <section id="share" class="panel share-panel" aria-labelledby="connect-heading">
+    <section id="share" class="panel share-panel share-highlight" aria-labelledby="connect-heading">
+      <div class="share-eyebrow">Refer a business</div>
       <h2 id="connect-heading">Passing my name along</h2>
 
       <p>
-        No formal introduction needed. Copy the message below, or send it
-        straight to WhatsApp or email. Add their name and what they
-        mentioned, and it's ready to go.
+        No formal introduction needed. Pick the kind of business you're
+        thinking of, then copy the message or send it straight to WhatsApp
+        or email. Add their name and it's ready to go.
       </p>
+
+      <div class="script-tabs" role="group" aria-label="Choose the kind of business">
+        <button type="button" class="script-tab" data-script="coach" aria-pressed="true">Coach or course creator</button>
+        <button type="button" class="script-tab" data-script="service" aria-pressed="false">Service business</button>
+        <button type="button" class="script-tab" data-script="local" aria-pressed="false">Local business</button>
+      </div>
 
       <label for="share-message"><strong>A message you can send</strong></label>
 
@@ -609,7 +668,7 @@
         id="share-message"
         class="share-message"
         readonly
-      >Hi! You mentioned you're juggling follow-ups and admin. You should talk to Anne from Digitally Anne. She's a HighLevel Certified Admin who builds right-sized systems, from simple apps that follow up automatically to full GoHighLevel setups. Here's her page:</textarea>
+      >Hi! You mentioned your inquiries and client follow-ups are all over the place. You should talk to Anne from Digitally Anne. She's a HighLevel Certified Admin who sets up bookings, onboarding and follow-ups for coaches and course creators, so no client slips through the cracks. Here's her page:</textarea>
 
       <div class="share-actions">
         <button type="button" id="copy-message">Copy message</button>
@@ -638,6 +697,8 @@
         Prefer to introduce us directly? That's lovely too. Just check
         they're happy to be introduced first.
       </p>
+
+      <p class="share-thanks"><span aria-hidden="true">✦</span> <strong>Thank you for thinking of me.</strong> Every intro helps a business get its time back. I appreciate every one. 💛</p>
     </section>
 
     <section class="help-cta" aria-labelledby="cta-heading">
@@ -656,16 +717,6 @@
       </div>
     </section>
 
-    <section class="referral-thanks">
-      <span class="referral-star" aria-hidden="true">✦</span>
-      <div>
-        <h2>Thank you for thinking of me.</h2>
-        <p>
-          Every intro helps a business get its time back, and helps my work
-          reach the people it's built for. I appreciate every one. 💛
-        </p>
-      </div>
-    </section>
 
   </main>
 
@@ -730,43 +781,51 @@
     })();
 
     const messageField = document.getElementById("share-message");
-    const message = messageField.value;
     // Share the homepage, not this "refer Anne" page, with the person being referred.
     const pageUrl = window.location.origin + "/";
     const subject = "Thought of you: Anne from Digitally Anne";
+    const scripts = {
+      coach: "Hi! You mentioned your inquiries and client follow-ups are all over the place. You should talk to Anne from Digitally Anne. She's a HighLevel Certified Admin who sets up bookings, onboarding and follow-ups for coaches and course creators, so no client slips through the cracks. Here's her page:",
+      service: "Hi! You mentioned leads going cold when things get busy. You should talk to Anne from Digitally Anne. She's a HighLevel Certified Admin who builds right-sized systems: automatic follow-ups, onboarding and bookings in one place, without bloated software. Here's her page:",
+      local: "Hi! You mentioned how much time bookings, reminders and no-shows take up. You should talk to Anne from Digitally Anne. She's a HighLevel Certified Admin who sets up online booking and automatic reminders for local businesses like clinics, gyms and salons. Here's her page:",
+    };
 
-    document.getElementById("share-whatsapp").href =
-      "https://wa.me/?text=" +
-      encodeURIComponent(message + "\n\n" + pageUrl);
+    function updateShareLinks() {
+      const message = messageField.value;
+      document.getElementById("share-whatsapp").href =
+        "https://wa.me/?text=" + encodeURIComponent(message + "\n\n" + pageUrl);
+      document.getElementById("share-email").href =
+        "mailto:?subject=" + encodeURIComponent(subject) +
+        "&body=" + encodeURIComponent(message + "\n\n" + pageUrl);
+    }
 
-    document.getElementById("share-email").href =
-      "mailto:?subject=" +
-      encodeURIComponent(subject) +
-      "&body=" +
-      encodeURIComponent(message + "\n\n" + pageUrl);
+    document.querySelectorAll(".script-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".script-tab").forEach((t) =>
+          t.setAttribute("aria-pressed", String(t === tab)));
+        messageField.value = scripts[tab.dataset.script];
+        updateShareLinks();
+        document.getElementById("share-status").textContent =
+          "Message updated. Copy it or send it straight from the buttons below.";
+      });
+    });
+    updateShareLinks();
 
-    document.getElementById("copy-message").addEventListener(
-      "click",
-      async () => {
-        const status = document.getElementById("share-status");
-        const button = document.getElementById("copy-message");
-
-        try {
-          await navigator.clipboard.writeText(message + "\n\n" + pageUrl);
-          status.textContent =
-            "Message copied! Feel free to personalize it before sharing.";
-        } catch (error) {
-          messageField.focus();
-          messageField.select();
-
-          const copied = document.execCommand("copy");
-
-          status.textContent = copied
-            ? "Message copied! Feel free to personalize it before sharing."
-            : "Select the message above and copy it manually.";
-        }
+    document.getElementById("copy-message").addEventListener("click", async () => {
+      const status = document.getElementById("share-status");
+      const text = messageField.value + "\n\n" + pageUrl;
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = "Message copied! Add their name and send it your way.";
+      } catch (error) {
+        messageField.focus();
+        messageField.select();
+        const copied = document.execCommand("copy");
+        status.textContent = copied
+          ? "Message copied! Add their name and send it your way."
+          : "Select the message above and copy it manually.";
       }
-    );
+    });
   </script>
 </body>
 </html>
