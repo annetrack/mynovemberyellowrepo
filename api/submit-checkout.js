@@ -97,7 +97,7 @@ async function sendConfirmationEmail(order) {
 
   // Preserve the existing Moolah received  🎉email. The Paid and Rejected emails
   // use their separate Brevo templates in api/admin.js.
-  const htmlContent = `<div style="font-family:Arial,sans-serif;color:#35291f;line-height:1.6"><h2>We received the moolah!  💸</h2><p>Hi ${htmlEscape(customerName)},</p><p>Thank you for supporting Digitally Anne! 💛 We’ve received your submission and payment details. Your transaction is now pending manual verification.</p><p><strong>Reference:</strong> ${htmlEscape(order.order_ref)}<br><strong>Item:</strong> ${htmlEscape(order.product_name || orderType)}<br><strong>Amount:</strong> PHP ${amount}<br><strong>Payment method:</strong> ${htmlEscape(safe(order.payment_method, 20).toUpperCase())}</p><p>This email is not payment confirmation. We’ll update you after reviewing the payment.</p><p>Thank you for supporting Digitally Anne! 💛</p><p>Warmly,<br>Anne<br>Digitally Anne</p></div>`;
+  const htmlContent = `<div style="font-family:Arial,sans-serif;color:#35291f;line-height:1.6"><h2>Got it! Your submission is in 💛</h2><p>Hi ${htmlEscape(customerName)},</p><p>Thank you so much! I’ve received your details and payment proof, and I’ll check the payment by hand shortly.</p><p><strong>Reference:</strong> ${htmlEscape(order.order_ref)}<br><strong>Item:</strong> ${htmlEscape(order.product_name || orderType)}<br><strong>Amount:</strong> PHP ${amount}<br><strong>Payment method:</strong> ${htmlEscape(safe(order.payment_method, 20).toUpperCase())}</p><p>This isn’t a payment confirmation yet. I’ll email you again as soon as your payment is verified. Keep your reference handy in case you need to reach me.</p><p>Thank you for supporting Digitally Anne! 💛</p><p>Warmly,<br>Anne<br>Digitally Anne</p></div>`;
 
   try {
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -110,7 +110,7 @@ async function sendConfirmationEmail(order) {
       body: JSON.stringify({
         sender: { email: senderEmail, name: process.env.BREVO_SENDER_NAME || "Digitally Anne" },
         to: [{ email: order.email, name: customerName }],
-        subject: `We received your order 🎉 · ${safe(order.order_ref, 100)}`,
+        subject: `${order.checkout_type === "support" ? "Got your support 💛" : "Got your order 🎉"} · ${safe(order.order_ref, 100)}`,
         htmlContent,
       }),
     });
@@ -173,7 +173,7 @@ async function sendOrderSummaryEmail(order, items, siteUrl, productSlugs) {
   } else {
     const rows = lines.map((line) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eadb9c;">${line.url ? `<a href="${htmlEscape(line.url)}" style="color:#35291f;">${htmlEscape(line.name)}</a>` : htmlEscape(line.name)}</td><td style="padding:10px 0;border-bottom:1px solid #eadb9c;text-align:right;white-space:nowrap;">${htmlEscape(line.price)}</td></tr>`).join("");
     message.subject = `Your order summary · ${params.order_reference}`;
-    message.htmlContent = `<div style="background:#fffbea;padding:24px 0;"><div style="max-width:560px;margin:0 auto;padding:0 22px;font-family:Arial,Helvetica,sans-serif;color:#35291f;font-size:15px;line-height:1.6;"><h2 style="font-family:Georgia,serif;font-weight:normal;">Here's what's in your order</h2><p>Hi ${htmlEscape(params.first_name || customerName)},</p><p>Thanks for choosing Digitally Anne! Here's a summary of the item${lines.length === 1 ? "" : "s"} you selected.</p><table style="width:100%;border-collapse:collapse;margin:16px 0;">${rows}<tr><td style="padding:12px 0;font-weight:bold;">Total</td><td style="padding:12px 0;text-align:right;font-weight:bold;white-space:nowrap;">${htmlEscape(params.total)}</td></tr></table><p><strong>Reference:</strong> ${htmlEscape(params.order_reference)}<br><strong>Payment method:</strong> ${htmlEscape(params.payment_method)}<br><strong>Status:</strong> ${htmlEscape(params.status)}</p><p>We'll email you again once your payment has been verified.</p><p>Warmly,<br>Anne<br>Digitally Anne</p></div></div>`;
+    message.htmlContent = `<div style="background:#fffbea;padding:24px 0;"><div style="max-width:560px;margin:0 auto;padding:0 22px;font-family:Arial,Helvetica,sans-serif;color:#35291f;font-size:15px;line-height:1.6;"><h2 style="font-family:Georgia,serif;font-weight:normal;">Here's what's in your order</h2><p>Hi ${htmlEscape(params.first_name || customerName)},</p><p>Thanks for choosing Digitally Anne! Here's a summary of the item${lines.length === 1 ? "" : "s"} you selected.</p><table style="width:100%;border-collapse:collapse;margin:16px 0;">${rows}<tr><td style="padding:12px 0;font-weight:bold;">Total</td><td style="padding:12px 0;text-align:right;font-weight:bold;white-space:nowrap;">${htmlEscape(params.total)}</td></tr></table><p><strong>Reference:</strong> ${htmlEscape(params.order_reference)}<br><strong>Payment method:</strong> ${htmlEscape(params.payment_method)}<br><strong>Status:</strong> ${htmlEscape(params.status)}</p><p>I'll email you again once your payment has been verified.</p><p>Warmly,<br>Anne<br>Digitally Anne</p></div></div>`;
   }
 
   try {

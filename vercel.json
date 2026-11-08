@@ -13,6 +13,10 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
       "source": "/p/:slug",
       "destination": "/product.html?slug=:slug"
     },
@@ -44,7 +48,7 @@
       ]
     },
     {
-      "source": "/(admin|reset-password)(.html)?",
+      "source": "/(admin|reset-password|checkout)(.html)?",
       "headers": [
         {
           "key": "X-Robots-Tag",
