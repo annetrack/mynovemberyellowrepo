@@ -22,6 +22,33 @@ async function readJson(response) {
   try { return JSON.parse(text); } catch { return { message: text }; }
 }
 
+// How long the proof link inside status emails stays valid.
+const EMAIL_PROOF_LINK_DAYS = 7;
+
+// Creates a temporary link to a file in the PRIVATE payment-proofs bucket.
+// Returns null when there is no file or Supabase refuses.
+async function signedProofUrl(key, proofPath, expiresInSeconds) {
+  if (!proofPath) return null;
+  const base = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const encoded = String(proofPath).split('/').map(encodeURIComponent).join('/');
+  try {
+    const signed = await fetch(`${base}/storage/v1/object/sign/payment-proofs/${encoded}`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expiresIn: expiresInSeconds }),
+    });
+    const data = await readJson(signed);
+    if (!signed.ok || !data?.signedURL) {
+      console.error('Could not sign proof link:', signed.status, data?.message || '');
+      return null;
+    }
+    return `${base}/storage/v1${String(data.signedURL).startsWith('/') ? data.signedURL : `/${data.signedURL}`}`;
+  } catch (error) {
+    console.error('Proof link request failed:', error.message);
+    return null;
+  }
+}
+
 function fullName(order) {
   return [order.first_name, order.last_name].map(v => safe(v, 100)).filter(Boolean).join(' ');
 }
@@ -94,6 +121,10 @@ async function sendStatusTemplate(key, order, status) {
     status,
     admin_note: safe(order.admin_notes, 1000),
     product_name: safe(order.product_name, 200),
+    // Temporary private link to the customer's own uploaded proof. Empty when
+    // the order has no proof (e.g. PayPal) so the template can hide it.
+    proof_url: (await signedProofUrl(key, order.proof_path, EMAIL_PROOF_LINK_DAYS * 24 * 60 * 60)) || '',
+    proof_link_days: String(EMAIL_PROOF_LINK_DAYS),
   };
 
   try {
@@ -287,16 +318,9 @@ module.exports = async (req, res) => {
       if (!Array.isArray(rows) || !rows.length || !rows[0].proof_path) {
         return json(res, 404, { error: 'No proof file attached' });
       }
-      const signed = await fetch(`${base}/storage/v1/object/sign/payment-proofs/${String(rows[0].proof_path).split('/').map(encodeURIComponent).join('/')}`, {
-        method: 'POST',
-        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ expiresIn: 120 }),
-      });
-      const data = await readJson(signed);
-      if (!signed.ok) return json(res, 502, { error: 'Could not create private proof link' });
-      return json(res, 200, {
-        url: `${base}/storage/v1${String(data.signedURL || '').startsWith('/') ? data.signedURL : `/${data.signedURL}`}`,
-      });
+      const url = await signedProofUrl(serviceKey, rows[0].proof_path, 120);
+      if (!url) return json(res, 502, { error: 'Could not create private proof link' });
+      return json(res, 200, { url });
     }
 
     return json(res, 400, { error: 'Unknown admin action' });
