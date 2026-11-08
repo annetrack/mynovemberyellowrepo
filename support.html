@@ -1,4 +1,4 @@
- <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Support Anne · Digitally Anne</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Support Anne · Digitally Anne</title>
 <meta name="description" content="Support Anne’s next build: every peso turns into learning, tools and time for simple systems that help small and local businesses. Pay by GCash, GoTyme, BPI or PayPal.">
 <link rel="canonical" href="https://support.michelleannalopez.com/support">
 <meta name="theme-color" content="#fff8d9">
@@ -26,7 +26,9 @@
   /* Support page: same building blocks as the checkout */
   .support-story{margin:24px 0 6px;padding:22px 24px;background:#fff3c4;border:1px solid #ead27a;border-radius:22px}
   .support-note{display:flex;gap:14px;align-items:center}
-  .support-note img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #fffef7;box-shadow:0 0 0 1px #ead27a;flex-shrink:0}
+  /* Small round avatar: the homepage photo, zoomed to Anne's face */
+  .support-avatar{position:relative;width:40px;height:40px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#fffbea;border:2px solid #fffef7;box-shadow:0 0 0 1px #ead27a}
+  .support-avatar img{position:absolute;left:-14px;top:0;width:81px;height:auto;max-width:none}
   .support-note p{margin:0;font-family:'DM Sans',sans-serif;font-size:16px;line-height:1.7;color:var(--ink)}
   .support-story h2{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:24px;letter-spacing:-.02em;margin:22px 0 12px}
   .support-uses{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -58,7 +60,7 @@
 
   <section class="support-story" aria-label="A note from Anne">
     <div class="support-note">
-      <img src="anne-yellow-cutout.png" alt="Anne" width="40" height="40">
+      <span class="support-avatar"><img src="/assets/anne-yellow-cutout.png" alt="Anne" width="1422" height="1106"></span>
       <p>Support like yours gives me the time and tools to keep learning, testing, and building things people can actually use. I'll be forever grateful. <strong>— Anne</strong></p>
     </div>
     <h2>Where your support goes</h2>
