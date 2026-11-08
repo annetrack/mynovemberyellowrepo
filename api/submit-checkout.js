@@ -1,4 +1,3 @@
-
 const crypto = require("crypto");
 
 const PAYMENT_METHODS = new Set(["gcash", "gotyme", "bpi", "paypal"]);
@@ -147,7 +146,8 @@ async function sendOrderSummaryEmail(order, items, siteUrl, productSlugs) {
       name: safe(item.product_name, 200),
       quantity: item.quantity,
       price: peso(item.unit_price_php * item.quantity),
-      url: slug && siteUrl ? `${siteUrl}/p/${encodeURIComponent(slug)}?view=details` : "",
+      // Every item links to the catalog page.
+      url: "https://support.michelleannalopez.com/catalog",
     };
   });
   const params = {
