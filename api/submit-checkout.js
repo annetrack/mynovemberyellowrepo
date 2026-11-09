@@ -75,6 +75,12 @@ function htmlEscape(value) {
   })[character]);
 }
 
+// Centered email header: logo (PNG, since Gmail doesn't show SVG), a small label and a short line.
+function emailHeader(label, line) {
+  const base = (process.env.SITE_URL || "https://support.michelleannalopez.com").replace(/\/$/, "");
+  return `<div style="text-align:center;padding:8px 0 22px;border-bottom:1px solid #eadb9c;margin-bottom:8px;"><img src="${base}/assets/logo.png" alt="Digitally Anne" width="180" style="display:inline-block;width:180px;max-width:60%;height:auto;border:0;"><p style="margin:16px 0 4px;font-size:12px;font-weight:bold;letter-spacing:3px;color:#9a7410;">${label}</p><p style="margin:0;font-family:Georgia,serif;font-size:18px;color:#35291f;">${line}</p></div>`;
+}
+
 async function sendConfirmationEmail(order) {
   const apiKey = process.env.BREVO_API_KEY;
   const senderEmail = process.env.BREVO_SENDER_EMAIL;
@@ -97,7 +103,7 @@ async function sendConfirmationEmail(order) {
 
   // Preserve the existing Moolah received  🎉email. The Paid and Rejected emails
   // use their separate Brevo templates in api/admin.js.
-  const htmlContent = `<div style="font-family:Arial,sans-serif;color:#35291f;line-height:1.6"><h2>Got it! Your submission is in 💛</h2><p>Hi ${htmlEscape(customerName)},</p><p>Thank you so much! I’ve received your details and payment proof, and I’ll check the payment by hand shortly.</p><p><strong>Reference:</strong> ${htmlEscape(order.order_ref)}<br><strong>Item:</strong> ${htmlEscape(order.product_name || orderType)}<br><strong>Amount:</strong> PHP ${amount}<br><strong>Payment method:</strong> ${htmlEscape(safe(order.payment_method, 20).toUpperCase())}</p><p>This isn’t a payment confirmation yet. I’ll email you again as soon as your payment is verified. Keep your reference handy in case you need to reach me.</p><p>Thank you for supporting Digitally Anne! 💛</p><p>Warmly,<br>Anne<br>Digitally Anne</p></div>`;
+  const htmlContent = `<div style="background:#fffbea;padding:24px 0;"><div style="max-width:560px;margin:0 auto;padding:0 22px;font-family:Arial,Helvetica,sans-serif;color:#35291f;font-size:15px;line-height:1.6;">${emailHeader("SUBMISSION RECEIVED", "Thank you, I’ve got it!")}<h2 style="font-family:Georgia,serif;font-weight:normal;">Got it! Your submission is in 💛</h2><p>Hi ${htmlEscape(customerName)},</p><p>Thank you so much! I’ve received your details and payment proof, and I’ll check the payment by hand shortly.</p><p><strong>Reference:</strong> ${htmlEscape(order.order_ref)}<br><strong>Item:</strong> ${htmlEscape(order.product_name || orderType)}<br><strong>Amount:</strong> PHP ${amount}<br><strong>Payment method:</strong> ${htmlEscape(safe(order.payment_method, 20).toUpperCase())}</p><p>This isn’t a payment confirmation yet. I’ll email you again as soon as your payment is verified. Keep your reference handy in case you need to reach me.</p><p>Thank you for supporting Digitally Anne! 💛</p><p>Warmly,<br>Anne<br>Digitally Anne</p></div></div>`;
 
   try {
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -174,9 +180,7 @@ async function sendOrderSummaryEmail(order, items, siteUrl, productSlugs) {
   } else {
     const rows = lines.map((line) => `<tr><td style="padding:10px 0;border-bottom:1px solid #eadb9c;">${line.url ? `<a href="${htmlEscape(line.url)}" style="color:#35291f;">${htmlEscape(line.name)}</a>` : htmlEscape(line.name)}</td><td style="padding:10px 0;border-bottom:1px solid #eadb9c;text-align:right;white-space:nowrap;">${htmlEscape(line.price)}</td></tr>`).join("");
     message.subject = `Your order summary · ${params.order_reference}`;
-    // Centered header: logo (PNG, since Gmail doesn't show SVG), label, and a short line.
-    const logoUrl = (siteUrl || "https://support.michelleannalopez.com").replace(/\/$/, "") + "/assets/logo.png";
-    const header = `<div style="text-align:center;padding:8px 0 22px;border-bottom:1px solid #eadb9c;margin-bottom:8px;"><img src="${htmlEscape(logoUrl)}" alt="Digitally Anne" width="180" style="display:inline-block;width:180px;max-width:60%;height:auto;border:0;"><p style="margin:16px 0 4px;font-size:12px;font-weight:bold;letter-spacing:3px;color:#9a7410;">PAYMENT CONFIRMATION</p><p style="margin:0;font-family:Georgia,serif;font-size:18px;color:#35291f;">Thank you for your order!</p></div>`;
+    const header = emailHeader("PAYMENT CONFIRMATION", "Thank you for your order!");
     message.htmlContent = `<div style="background:#fffbea;padding:24px 0;"><div style="max-width:560px;margin:0 auto;padding:0 22px;font-family:Arial,Helvetica,sans-serif;color:#35291f;font-size:15px;line-height:1.6;">${header}<h2 style="font-family:Georgia,serif;font-weight:normal;">Here's what's in your order</h2><p>Hi ${htmlEscape(params.first_name || customerName)},</p><p>Thanks for choosing Digitally Anne! Here's a summary of the item${lines.length === 1 ? "" : "s"} you selected.</p><table style="width:100%;border-collapse:collapse;margin:16px 0;">${rows}<tr><td style="padding:12px 0;font-weight:bold;">Total</td><td style="padding:12px 0;text-align:right;font-weight:bold;white-space:nowrap;">${htmlEscape(params.total)}</td></tr></table><p><strong>Reference:</strong> ${htmlEscape(params.order_reference)}<br><strong>Payment method:</strong> ${htmlEscape(params.payment_method)}<br><strong>Status:</strong> ${htmlEscape(params.status)}</p><p>I'll email you again once your payment has been verified.</p><p>Warmly,<br>Anne<br>Digitally Anne</p></div></div>`;
   }
 

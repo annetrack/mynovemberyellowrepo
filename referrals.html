@@ -36,7 +36,6 @@
       margin-inline: auto;
     }
 
-    /* Hero buttons */
     .share-hero-actions {
       display: flex;
       flex-wrap: wrap;
@@ -51,7 +50,6 @@
       line-height: 1.7;
     }
 
-    /* "How I can help" numbered ladder */
     .help-ladder {
       margin: 10px 0 40px;
     }
@@ -127,7 +125,6 @@
       padding: 6px 11px;
     }
 
-    /* Testimonials: one row that scrolls sideways */
     .testimonials {
       margin: 6px 0 34px;
     }
@@ -223,7 +220,6 @@
       font-size: .82rem;
     }
 
-    /* Call to action for people who need help themselves */
     .help-cta {
       margin-top: 30px !important;
       display: flex;
@@ -324,7 +320,6 @@
       font-weight: 700;
     }
 
-    /* Referral box: highlighted, since it's the main action on this page */
     .share-highlight {
       background: #fff3c4;
       border: 1px solid #e8cf6a;
@@ -344,7 +339,6 @@
       color: #7a5c0e;
     }
 
-    /* Tabs: a light segmented control, so they don't look like the action buttons */
     .script-tabs {
       display: inline-flex;
       flex-wrap: wrap;
@@ -379,7 +373,6 @@
       font-weight: 700;
     }
 
-    /* Action buttons: icon + label; copy is the main one */
     .share-btn {
       display: inline-flex;
       align-items: center;
@@ -528,7 +521,6 @@
       gap: 6px 16px;
     }
 
-    /* Tighter bottom spacing on this page */
     .share-shell {
       padding-bottom: 28px;
     }
@@ -572,9 +564,9 @@
   <main class="wrap page-shell share-shell">
 
     <section class="share-intro">
-      <div class="share-eyebrow">Referrals · HighLevel Certified Admin</div>
+      <div class="cert-badge"><span class="cert-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span>HighLevel Certified Admin</div>
 
-      <h1 class="page-title">Know a business buried in follow-ups and admin?</h1>
+      <h1 class="page-title">Know a business buried in <em>follow-ups and admin?</em></h1>
 
       <p class="lead share-lead">
         I'm Anne, a HighLevel Certified Admin. I build
@@ -596,6 +588,8 @@
       <p class="hero-sublink">Building something yourself? <a href="https://www.linkedin.com/in/annafreedances/" target="_blank" rel="noopener">Let's collaborate →</a></p>
     </section>
 
+    <div class="service-band-wrap"><div class="service-band" role="region" aria-label="What I build"><div class="service-band-track"><div class="service-band-group"><span>Micro-apps</span><span class="sb-star">✦</span><span>Light automations</span><span class="sb-star">✦</span><span>GoHighLevel setups</span><span class="sb-star">✦</span><span>Branded emails</span><span class="sb-star">✦</span><span>Follow-ups</span><span class="sb-star">✦</span><span>Bookings</span><span class="sb-star">✦</span></div><div class="service-band-group" aria-hidden="true"><span>Micro-apps</span><span class="sb-star">✦</span><span>Light automations</span><span class="sb-star">✦</span><span>GoHighLevel setups</span><span class="sb-star">✦</span><span>Branded emails</span><span class="sb-star">✦</span><span>Follow-ups</span><span class="sb-star">✦</span><span>Bookings</span><span class="sb-star">✦</span></div></div></div></div>
+
     <section class="help-ladder" aria-labelledby="help-heading">
       <div class="share-eyebrow">Right-sized, from simple to advanced</div>
       <h2 id="help-heading">How I can help</h2>
@@ -608,13 +602,13 @@
         <li class="ladder-row">
           <span class="ladder-num" aria-hidden="true">01</span>
           <div>
-            <h3>Micro-apps that get one job done</h3>
+            <h3>Micro-apps built around one main goal</h3>
             <p>
               Small, reusable tools with just the essentials: a form that
               sends branded confirmations, a simple checkout, a tracker or
               calculator. Quick to launch and easy to use.
             </p>
-            <p class="best-when"><strong>Best when</strong> you need one job done well, without adopting a new platform.</p>
+            <p class="best-when"><strong>Best when</strong> you have one clear goal and want it done well, without adopting a new platform.</p>
           </div>
           <ul class="tags" aria-label="Good for">
             <li>Essentials only</li>
@@ -691,8 +685,7 @@
       </div>
     </section>
 
-    <!-- Testimonials: managed in Admin → Testimonials. Hidden until one is published. -->
-    <section id="testimonials-section" class="testimonials" aria-labelledby="testimonials-heading" hidden>
+        <section id="testimonials-section" class="testimonials" aria-labelledby="testimonials-heading" hidden>
       <div class="testimonials-head">
         <h2 id="testimonials-heading">What clients and collaborators say</h2>
         <div class="strip-arrows">
@@ -766,10 +759,6 @@
     <section class="help-cta" aria-labelledby="cta-heading">
       <div>
         <h2 id="cta-heading">Not sure what you need?</h2>
-        <p>
-        
-        </p>
-        <p class="cta-small"> <a href="/p/strategycall"></a> </p>
       </div>
       <div class="help-cta-actions">
         <a class="button" href="https://workwith.michelleannalopez.com/widget/booking/1XOGHUwX2GOLI8RzCCfg" target="_blank" rel="noopener">Book a free discovery call</a>
@@ -786,9 +775,6 @@
     document.getElementById("year").textContent =
       new Date().getFullYear();
 
-    // Testimonials: load published ones into a sideways-scrolling row.
-    // The section stays hidden if there are none; the arrows stay greyed
-    // out until there is more than fits on screen.
     (async () => {
       const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -828,12 +814,10 @@
         updateArrows();
         strip.querySelectorAll("img").forEach((img) => img.addEventListener("load", updateArrows));
       } catch (error) {
-        // Leave the section hidden if testimonials can't load.
       }
     })();
 
     const messageField = document.getElementById("share-message");
-    // Share the homepage, not this "refer Anne" page, with the person being referred.
     const pageUrl = "https://support.michelleannalopez.com/";
     const subject = "Thought of you: Anne from Digitally Anne";
     const scripts = {
@@ -882,5 +866,5 @@
       }
     });
   </script>
-</body>
+<script src="/assets/effects.js" defer></script></body>
 </html>

@@ -155,3 +155,12 @@ This archive has been statically inspected and syntax-checked. It has not been l
 - **Small updates:** the strategy-call buttons on the Share my work page open the booking calendar (`workwith.michelleannalopez.com`) in a new tab; the page's footer is one line ("More about my work: My GoHighLevel journey · LinkedIn"), with the journey link now going to `ghlcertifiedadmin.michelleannalopez.com`; tighter spacing at the bottom of that page; the catalog footer reads "Real tools, ready to use. More on the way."; and the ↗ arrows are removed from every button and link.
 
 **Existing orders:** proofs uploaded by the old version under `Ref ` may be missing or point to the wrong file. Check Storage for an object named `Ref ` and ask affected customers to resend proof if needed.
+
+## V14 · Premium look (Option A + effects)
+- Frosted floating header (rounded on phones), warm glow background, buttons and cards that lift on hover.
+- Highlighter on key words in page titles; HighLevel Certified Admin seal on homepage and referrals.
+- Fade-in on scroll (assets/effects.js, off when a visitor turns motion off) and a moving service band on homepage and referrals.
+- Richer catalog cards: yellow cover, serif price, check mark when selected.
+- Copy: support page "one-person lab" intro + discovery-call line; homepage caption "Right-sized systems"; support card "Support my lab"; referrals 01 "built around one main goal"; checkout footer tagline.
+- Emails: logo header on both order emails ("SUBMISSION RECEIVED" and "PAYMENT CONFIRMATION").
+- Lighter homepage photo (WebP, ~84 KB instead of 2.2 MB) and small support avatar; developer comments removed from pages.

@@ -40,7 +40,7 @@
 </header>
 <main class="wrap welcome-hero">
   <section class="welcome-copy" aria-labelledby="welcome-title">
-    <div class="eyebrow home-eyebrow">HighLevel Certified Admin</div>
+    <div class="cert-badge"><span class="cert-check" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span>HighLevel Certified Admin</div>
     <p class="welcome-kicker">DIGITALLY ANNE <span aria-hidden="true">✳</span></p>
     <h1 id="welcome-title">I build micro-apps<br>and <em>smarter systems.</em></h1>
     <p class="welcome-intro"><strong>Hi, I’m Anne.</strong> I build small apps and automations that take busywork off your plate: simple tools with just the essentials, light follow-ups that run on their own, and full GoHighLevel setups when you’re ready for more.</p>
@@ -59,7 +59,7 @@
       </a>
       <a class="choice-link" href="/support.html">
         <span class="choice-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M5 27.5 15.5 22l8.5 3 7.5-3L43 28l-15 11-13-6-10-5.5Z"/><path d="m15.5 22 8.5 4 7.5-4"/><path d="M24 18.5s-9-5.3-9-10.1a5.4 5.4 0 0 1 9-4 5.4 5.4 0 0 1 9 4c0 4.8-9 10.1-9 10.1Z"/></svg></span>
-        <span class="choice-copy"><strong>Support my next experiment</strong><small>Chip in for the learning, tools and time behind new builds.</small></span><span class="choice-arrow" aria-hidden="true">→</span>
+        <span class="choice-copy"><strong>Support my lab</strong><small>Back the next small-business tool I build.</small></span><span class="choice-arrow" aria-hidden="true">→</span>
       </a>
     </div>
     <p class="welcome-footnote"><span aria-hidden="true">✦</span> Built with curiosity, care, and a little help from AI.</p>
@@ -68,10 +68,11 @@
     <div class="visual-sun" aria-hidden="true"></div>
     <div class="visual-ring" aria-hidden="true"></div>
     <span class="visual-spark spark-one" aria-hidden="true">✦</span><span class="visual-spark spark-two" aria-hidden="true">✳</span>
-    <img class="welcome-portrait" src="/assets/anne-yellow-cutout.png" alt="Anne smiling in a yellow sweater with her Certified Admin badge" fetchpriority="high">
-    <div class="visual-caption"><span class="caption-dot"></span><span><strong>Learning by building</strong><small>One useful idea at a time</small></span></div>
+    <picture><source type="image/webp" srcset="/assets/anne-yellow-cutout.webp"><img class="welcome-portrait" src="/assets/anne-yellow-cutout.png" alt="Anne smiling in a yellow sweater with her Certified Admin badge" fetchpriority="high"></picture>
+    <div class="visual-caption"><span class="caption-dot"></span><span><strong>Right-sized systems</strong><small>One simple tool or a full GoHighLevel setup</small></span></div>
   </div>
 </main>
+<div class="wrap service-band-wrap"><div class="service-band" role="region" aria-label="What I build"><div class="service-band-track"><div class="service-band-group"><span>Micro-apps</span><span class="sb-star">✦</span><span>Light automations</span><span class="sb-star">✦</span><span>GoHighLevel setups</span><span class="sb-star">✦</span><span>Branded emails</span><span class="sb-star">✦</span><span>Follow-ups</span><span class="sb-star">✦</span><span>Bookings</span><span class="sb-star">✦</span></div><div class="service-band-group" aria-hidden="true"><span>Micro-apps</span><span class="sb-star">✦</span><span>Light automations</span><span class="sb-star">✦</span><span>GoHighLevel setups</span><span class="sb-star">✦</span><span>Branded emails</span><span class="sb-star">✦</span><span>Follow-ups</span><span class="sb-star">✦</span><span>Bookings</span><span class="sb-star">✦</span></div></div></div></div>
 <footer class="wrap footer site-footer home-footer"><div class="footer-left"><span>© <span id="year"></span> Digitally Anne</span><span class="footer-tagline">Curious mind. Useful tools. Real-world problems.</span></div><div class="footer-more"><span>More about my work:</span><a href="https://ghlcertifiedadmin.michelleannalopez.com/" target="_blank" rel="noopener noreferrer">My GoHighLevel journey</a><a href="https://www.linkedin.com/in/annafreedances/" target="_blank" rel="noopener noreferrer">LinkedIn</a></div></footer>
 </div>
 
@@ -101,11 +102,10 @@ document.getElementById('open-admin-login').addEventListener('click',openLogin);
 const cfg=window.APP_CONFIG||{};let authClient=null;
 if(cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&window.supabase) authClient=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
 const setAuthMsg=t=>{msg.textContent=t};
-// If a Supabase magic-link callback lands on the homepage, let the client establish the session and send the admin back to the private workspace. Password recovery uses its dedicated reset page instead.
 const isRecoveryLink=/type=recovery/.test(location.hash);
 if(authClient && (location.hash.includes('access_token=') || new URLSearchParams(location.search).has('code'))){ authClient.auth.getSession().then(({data,error})=>{ if(error){console.error('Auth callback session error:',error.message);return;} if(data.session) location.replace(isRecoveryLink?'/reset-password.html':'/admin'); }); }
 document.getElementById('admin-login-form').addEventListener('submit',async e=>{e.preventDefault();if(!authClient){setAuthMsg('Admin sign-in is not configured yet.');return}const btn=document.getElementById('admin-email-submit');btn.disabled=true;setAuthMsg('Signing in…');try{const {error}=await authClient.auth.signInWithPassword({email:document.getElementById('admin-email').value.trim(),password:document.getElementById('admin-password').value});if(error)throw error;location.href='/admin'}catch(err){setAuthMsg(err.message||'Could not sign in. Please check your details.')}finally{btn.disabled=false}});
 
 document.getElementById('admin-forgot').addEventListener('click',async e=>{e.preventDefault();if(!authClient){setAuthMsg('Admin sign-in is not configured yet.');return}const email=document.getElementById('admin-email').value.trim();if(!email){setAuthMsg('Enter your email address first, then choose Forgot password.');return}try{const {error}=await authClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/reset-password.html'});if(error)throw error;setAuthMsg('If that email is registered, a password-reset link will be sent.')}catch(err){setAuthMsg(err.message||'Could not request a reset link.')}});</script>
-</body>
+<script src="/assets/effects.js" defer></script></body>
 </html>

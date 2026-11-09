@@ -32,7 +32,6 @@
 <link rel="stylesheet" href="/assets/styles.css">
 
 <style>
-/* Only the new expanded-card interaction is styled here. */
 #productExpandOverlay {
   position: fixed;
   inset: 0;
@@ -193,7 +192,7 @@ body.product-expanded-open {
 
 <main class="wrap page-shell" style="max-width:1120px">
   <div class="eyebrow">Choose what you need</div>
-  <h1 class="page-title">Products &amp; services</h1>
+  <h1 class="page-title">Products &amp; <em>services</em></h1>
   <p class="lead">Select one or more items. Your order summary updates as you go.</p>
 
   <div class="catalog-layout">
@@ -222,7 +221,6 @@ body.product-expanded-open {
 
 <footer class="wrap footer site-footer"><div class="footer-left"><span>© <span id="year"></span> Digitally Anne</span><span class="footer-tagline">Real tools, ready to use. More on the way.</span></div><div class="footer-more"><span>More about my work:</span><a href="https://ghlcertifiedadmin.michelleannalopez.com/" target="_blank" rel="noopener noreferrer">My GoHighLevel journey</a><a href="https://www.linkedin.com/in/annafreedances/" target="_blank" rel="noopener noreferrer">LinkedIn</a></div></footer>
 
-<!-- Expanded product preview -->
 <div id="productExpandOverlay" hidden>
   <section
     id="productExpandPanel"
@@ -306,7 +304,6 @@ function renderProducts() {
     return;
   }
 
-  // Original card markup and classes are preserved.
   $('items').innerHTML = products.map(p => `
     <article
       class="select-card"
@@ -337,7 +334,6 @@ function renderProducts() {
   `).join('');
 }
 
-/* Render extra detail fields only when the API supplies them. */
 function renderExtraDetail(title, value) {
   if (value == null || value === '') return '';
 
@@ -373,11 +369,8 @@ function openProductDetails(id, card) {
   expandedProductId = String(product.id);
   previousFocus = card || document.activeElement;
 
-  // Clone the original card so its original layout stays untouched.
   const expandedCard = card.cloneNode(true);
 
-  // The clone uses the same image, title, preview text, checkbox and price.
-  // Add the longer description and any available extra detail fields.
   const body = expandedCard.querySelector('.product-body');
 
   const fullDescription =
@@ -396,7 +389,6 @@ function openProductDetails(id, card) {
   extraHTML += renderExtraDetail('Deliverables', product.deliverables);
   extraHTML += renderExtraDetail('How it works', product.process || product.how_it_works);
 
-  // Avoid repeating the same description in the extra section.
   if (product.details && product.details !== product.description) {
     extraHTML += renderExtraDetail('Additional details', product.details);
   }
@@ -406,14 +398,12 @@ function openProductDetails(id, card) {
   extra.innerHTML = extraHTML;
   body.appendChild(extra);
 
-  // The expanded card's checkbox still controls the same cart selection.
   const checkbox = expandedCard.querySelector('[data-select]');
   checkbox.checked = selected.has(expandedProductId);
   checkbox.addEventListener('change', () => {
     toggleProduct(expandedProductId, checkbox.checked);
   });
 
-  // The expanded copy must not open itself again when clicked.
   expandedCard.removeAttribute('tabindex');
   expandedCard.removeAttribute('aria-label');
 
@@ -425,7 +415,6 @@ function openProductDetails(id, card) {
 
   document.body.classList.add('product-expanded-open');
 
-  // Trigger the entrance animation after the panel becomes visible.
   requestAnimationFrame(() => {
     overlay.classList.add('open');
     $('productExpandPanel').focus({ preventScroll: true });
@@ -465,8 +454,6 @@ function toggleProduct(id, checked) {
   renderSummary();
 }
 
-/* Clicking a card opens the expanded preview.
-   Clicking its checkbox or label keeps the normal selection behavior. */
 $('items').addEventListener('click', event => {
   if (event.target.closest('input, label, button, a, select, textarea')) {
     return;
@@ -487,7 +474,6 @@ $('items').addEventListener('keydown', event => {
   }
 });
 
-/* Keep checkbox behavior working on the original cards. */
 $('items').addEventListener('change', event => {
   const checkbox = event.target.closest('[data-select]');
   if (!checkbox) return;
@@ -509,7 +495,6 @@ document.addEventListener('keydown', event => {
   }
 });
 
-/* Existing API loading and error handling retained. */
 fetch('/api/products')
   .then(async r => {
     const raw = await r.text();
@@ -542,7 +527,6 @@ fetch('/api/products')
     `;
   });
 
-/* Existing checkout flow retained. */
 $('continue').onclick = () => {
   const cart = products
     .filter(p => selected.has(String(p.id)))
@@ -560,5 +544,5 @@ $('continue').onclick = () => {
   location.href = '/checkout.html?type=cart';
 };
 </script>
-</body>
+<script src="/assets/effects.js" defer></script></body>
 </html>

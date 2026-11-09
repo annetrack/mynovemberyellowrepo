@@ -23,10 +23,8 @@
 <meta name="twitter:title" content="Support Anne · Digitally Anne">
 <meta name="twitter:description" content="Support Anne’s next build: every peso turns into learning, tools and time for simple systems that help small and local businesses. Pay by GCash, GoTyme, BPI or PayPal.">
 <meta name="twitter:image" content="https://support.michelleannalopez.com/assets/og-image.jpg"><link rel="stylesheet" href="/assets/styles.css"><style>
-  /* Support page: same building blocks as the checkout */
   .support-story{margin:24px 0 6px;padding:22px 24px;background:#fff3c4;border:1px solid #ead27a;border-radius:22px}
   .support-note{display:flex;gap:14px;align-items:center}
-  /* Small round avatar: the homepage photo, zoomed to Anne's face */
   .support-avatar{position:relative;width:40px;height:40px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#fffbea;border:2px solid #fffef7;box-shadow:0 0 0 1px #ead27a}
   .support-avatar img{position:absolute;left:-14px;top:0;width:81px;height:auto;max-width:none}
   .support-note p{margin:0;font-family:'DM Sans',sans-serif;font-size:16px;line-height:1.7;color:var(--ink)}
@@ -55,13 +53,13 @@
 </style>
 </head><body><header class="wrap topbar"><a class="brand brand-logo" href="/" aria-label="Digitally Anne home"><img src="/assets/logo.svg" alt="Digitally Anne" width="236" height="44"><small>Micro-apps · Automations · GoHighLevel</small></a><a class="back" href="/">← Back</a></header><main class="wrap page-shell support-b">
   <div class="eyebrow">Support Anne</div>
-  <h1 class="page-title">Back the next useful build.</h1>
-  <p class="lead">I build small tools and automations that make everyday work easier for small and local businesses. </p>
+  <h1 class="page-title">Back the next <em>useful build.</em></h1>
+  <p class="lead"><strong>I run a one-person lab for small-business tools.</strong> I test ideas, build them, and turn the ones that work into simple tools for small and local businesses.</p>
 
   <section class="support-story" aria-label="A note from Anne">
     <div class="support-note">
-      <span class="support-avatar"><img src="/assets/anne-yellow-cutout.png" alt="Anne" width="1422" height="1106"></span>
-      <p> Your support gives me the time and tools to keep learning, testing, and building things people can actually use. I'll be forever grateful. — Anne <strong>— Anne</strong></p>
+      <span class="support-avatar"><img src="/assets/anne-avatar-small.png" alt="Anne" width="200" height="156"></span>
+      <p>Your support gives me the time to do each one right. I'll be forever grateful. 💛 <strong>— Anne</strong></p>
     </div>
     <h2>Where your support goes</h2>
     <ul class="support-uses">
@@ -96,11 +94,11 @@
     </div>
   </form>
 
-  <div class="support-alternative"><strong>Other ways to help</strong><span>You can also <a href="/catalog.html">browse products and services</a>, or <a href="/referrals.html">share my page</a> with someone who'd find my work useful. It means just as much.</span></div>
+  <div class="support-alternative"><strong>Other ways to help</strong><span>You can also <a href="/catalog.html">browse products and services</a>, or <a href="/referrals.html">share my page</a> with someone who'd find my work useful. It means just as much.</span><span class="support-build"><em>Need something built for your own business?</em> <a href="https://workwith.michelleannalopez.com/widget/booking/1XOGHUwX2GOLI8RzCCfg" target="_blank" rel="noopener">Book a free discovery call →</a></span></div>
 </main><footer class="wrap footer site-footer"><div class="footer-left"><span>© <span id="year"></span> Digitally Anne</span></div><div class="footer-more"><span>More about my work:</span><a href="https://ghlcertifiedadmin.michelleannalopez.com/" target="_blank" rel="noopener noreferrer">My GoHighLevel journey</a><a href="https://www.linkedin.com/in/annafreedances/" target="_blank" rel="noopener noreferrer">LinkedIn</a></div></footer><script>document.getElementById('year').textContent=new Date().getFullYear();
 const amountInput=document.getElementById('amount');const amountLabel=document.getElementById('amount-label');
 const fmt=v=>'₱'+Number(v).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const sync=()=>{const v=Number(amountInput.value);amountLabel.textContent=Number.isFinite(v)&&v>0?fmt(v):'₱0.00';document.querySelectorAll('[data-amount]').forEach(b=>b.classList.toggle('active',Number(b.dataset.amount)===v))};
 document.querySelectorAll('[data-amount]').forEach(btn=>btn.addEventListener('click',()=>{amountInput.value=btn.dataset.amount;sync()}));
 amountInput.addEventListener('input',sync);sync();
-document.getElementById('detailsForm').onsubmit=e=>{e.preventDefault();const d={first_name:document.getElementById('first').value.trim(),last_name:document.getElementById('last').value.trim(),email:document.getElementById('email').value.trim(),phone:document.getElementById('phone').value.trim(),amount:Number(amountInput.value)};if(!Number.isFinite(d.amount)||d.amount<1){alert('Enter a valid contribution amount.');return}sessionStorage.setItem('daCheckoutDetails',JSON.stringify(d));sessionStorage.setItem('daCheckoutCart',JSON.stringify([]));location.href='/checkout.html?type=support'};</script></body></html>
+document.getElementById('detailsForm').onsubmit=e=>{e.preventDefault();const d={first_name:document.getElementById('first').value.trim(),last_name:document.getElementById('last').value.trim(),email:document.getElementById('email').value.trim(),phone:document.getElementById('phone').value.trim(),amount:Number(amountInput.value)};if(!Number.isFinite(d.amount)||d.amount<1){alert('Enter a valid contribution amount.');return}sessionStorage.setItem('daCheckoutDetails',JSON.stringify(d));sessionStorage.setItem('daCheckoutCart',JSON.stringify([]));location.href='/checkout.html?type=support'};</script><script src="/assets/effects.js" defer></script></body></html>
