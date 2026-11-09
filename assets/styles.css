@@ -187,3 +187,12 @@ button:disabled,button:disabled:hover{transform:none;box-shadow:none}
 .method,.amount-method{box-shadow:0 4px 12px rgba(101,80,27,.06)}
 .method:hover,.amount-method:hover{box-shadow:0 12px 24px rgba(101,80,27,.12)}
 .strip-arrow,.script-tab,.auth-close,#productExpandClose,.google-admin-link{box-shadow:none}
+.header-cta{padding:11px 18px;font-size:14px;white-space:nowrap}
+.hero-actions{margin:24px 0 34px}
+.hero-cta{padding:16px 26px;font-size:16px}
+.btn-arrow{display:inline-block;transition:transform .2s ease}
+.button:hover .btn-arrow{transform:translateX(4px)}
+.footer-admin,.footer-admin:hover{background:none;border:0;box-shadow:none;transform:none;padding:0;color:var(--muted);font-size:12px;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.footer-admin:hover{color:var(--ink)}
+@media(max-width:560px){.header-cta{padding:9px 13px;font-size:12px}.hero-cta{width:100%}}
+.footer-admin{align-self:flex-start;justify-content:flex-start;margin:0;width:auto;display:inline}
