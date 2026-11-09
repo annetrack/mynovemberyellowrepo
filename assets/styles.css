@@ -196,3 +196,4 @@ button:disabled,button:disabled:hover{transform:none;box-shadow:none}
 .footer-admin:hover{color:var(--ink)}
 @media(max-width:560px){.header-cta{padding:9px 13px;font-size:12px}.hero-cta{width:100%}}
 .footer-admin{align-self:flex-start;justify-content:flex-start;margin:0;width:auto;display:inline}
+.footer-anne{color:var(--muted);font-size:12px}
