@@ -761,6 +761,14 @@
           id="share-email"
           href="mailto:"
         ><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg><span>Share by email</span></a>
+
+        <a
+          class="button share-btn share-alt"
+          id="share-gmail"
+          href="https://mail.google.com/mail/?view=cm&amp;fs=1"
+          target="_blank"
+          rel="noopener noreferrer"
+        ><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg><span>Share via Gmail</span></a>
       </div>
 
       <p id="share-status" class="help share-note" role="status" aria-live="polite">
@@ -848,7 +856,25 @@
       document.getElementById("share-email").href =
         "mailto:?subject=" + encodeURIComponent(subject) +
         "&body=" + encodeURIComponent(message);
+      document.getElementById("share-gmail").href =
+        "https://mail.google.com/mail/?view=cm&fs=1&su=" + encodeURIComponent(subject) +
+        "&body=" + encodeURIComponent(message);
     }
+
+    // If no email app is set up, "Share by email" silently does nothing.
+    // Detect that (the page never loses focus) and point to Gmail or Copy instead.
+    document.getElementById("share-email").addEventListener("click", () => {
+      let left = false;
+      const onBlur = () => { left = true; };
+      window.addEventListener("blur", onBlur, { once: true });
+      setTimeout(() => {
+        window.removeEventListener("blur", onBlur);
+        if (!left && document.hasFocus()) {
+          document.getElementById("share-status").textContent =
+            "No email app opened? Use \"Share via Gmail\" or \"Copy message\" instead.";
+        }
+      }, 1500);
+    });
     messageField.addEventListener("input", updateShareLinks);
     includeLink.addEventListener("change", updateShareLinks);
 
