@@ -551,6 +551,28 @@
         box-sizing: border-box;
       }
     }
+    .msg-hint {
+      font-weight: 400;
+      font-size: .88rem;
+      color: var(--muted, #766b48);
+    }
+
+    .link-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: .92rem;
+      font-weight: 600;
+      color: var(--brown, #65501b);
+      cursor: pointer;
+    }
+
+    .link-toggle input {
+      width: 18px;
+      height: 18px;
+      accent-color: #65501b;
+    }
   </style>
 </head>
 
@@ -715,15 +737,15 @@
         <button type="button" class="script-tab" data-script="local" aria-pressed="false">Local business</button>
       </div>
 
-      <label for="share-message"><strong>Your message</strong></label>
+      <label for="share-message"><strong>Your message</strong> <span class="msg-hint">Edit it, or write your own.</span></label>
 
       <textarea
         id="share-message"
         class="share-message"
-        readonly
-      >Hey [Name]! When you mentioned how messy it gets tracking inquiries across DMs and sending welcome emails to new students, I thought of Anne from Digitally Anne.
+        rows="5"
+      >Hey [Name]! You mentioned it's been hard keeping track of inquiries in your DMs. My friend Anne sets up simple booking and welcome emails for coaches so that runs on its own. Might be worth a look if you're still dealing with it!</textarea>
 
-She sets up simple booking pages and welcome sequences for coaches, so your client intake stays organized and friendly without you typing out every email. Here's her page:</textarea>
+      <label class="link-toggle"><input type="checkbox" id="include-link" checked> Include Anne's page link</label>
 
       <div class="share-actions">
         <button type="button" id="copy-message" class="share-btn share-copy"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy message</span></button>
@@ -754,16 +776,6 @@ She sets up simple booking pages and welcome sequences for coaches, so your clie
       </p>
 
       <p class="share-thanks"><span aria-hidden="true">✦</span> <strong>Thank you for thinking of me.</strong> Every intro helps a business get its time back. I appreciate every one. 💛</p>
-    </section>
-
-    <section class="help-cta" aria-labelledby="cta-heading">
-      <div>
-        <h2 id="cta-heading">Not sure what you need?</h2>
-      </div>
-      <div class="help-cta-actions">
-        <a class="button" href="https://workwith.michelleannalopez.com/widget/booking/1XOGHUwX2GOLI8RzCCfg" target="_blank" rel="noopener">Book a free discovery call</a>
-        <a class="button light" href="/catalog.html">Browse products &amp; services</a>
-      </div>
     </section>
 
 
@@ -821,19 +833,26 @@ She sets up simple booking pages and welcome sequences for coaches, so your clie
     const pageUrl = "https://support.michelleannalopez.com/";
     const subject = "Thought of you: Anne from Digitally Anne";
     const scripts = {
-      coach: "Hey [Name]! When you mentioned how messy it gets tracking inquiries across DMs and sending welcome emails to new students, I thought of Anne from Digitally Anne.\n\nShe sets up simple booking pages and welcome sequences for coaches, so your client intake stays organized and friendly without you typing out every email. Here's her page:",
-      service: "Hey [Name]! You were saying how hard it is to reply to new inquiries on time when you're busy with current clients. I know someone who fixes exactly that: Anne from Digitally Anne.\n\nShe builds simple intake forms and instant auto-replies, so new leads get clear next steps right away, even when your hands are full. Here's her page:",
-      local: "Hey [Name]! Remember when you mentioned how much time your team spends on calls, schedules and no-shows? I know someone who helps local businesses with exactly that: Anne from Digitally Anne.\n\nShe sets up easy online booking and automatic reminders, so customers can book themselves anytime and actually show up. Here's her page:",
+      coach: "Hey [Name]! You mentioned it's been hard keeping track of inquiries in your DMs. My friend Anne sets up simple booking and welcome emails for coaches so that runs on its own. Might be worth a look if you're still dealing with it!",
+      service: "Hey [Name]! Remember you said it's tough replying to new inquiries when you're busy with clients? My friend Anne builds simple auto-replies for that. Thought of you, in case it helps!",
+      local: "Hey [Name]! You mentioned no-shows and scheduling eat up a lot of your team's time. My friend Anne sets up online booking with automatic reminders for local businesses. Sharing in case it's useful!",
     };
 
+    const includeLink = document.getElementById("include-link");
+    // With the link: the message plus Anne's page. Without: a soft ask-first line.
+    const fullMessage = () => messageField.value.trim() + "\n\n" +
+      (includeLink.checked ? pageUrl : "Want me to connect you two?");
+
     function updateShareLinks() {
-      const message = messageField.value;
+      const message = fullMessage();
       document.getElementById("share-whatsapp").href =
-        "https://wa.me/?text=" + encodeURIComponent(message + "\n\n" + pageUrl);
+        "https://wa.me/?text=" + encodeURIComponent(message);
       document.getElementById("share-email").href =
         "mailto:?subject=" + encodeURIComponent(subject) +
-        "&body=" + encodeURIComponent(message + "\n\n" + pageUrl);
+        "&body=" + encodeURIComponent(message);
     }
+    messageField.addEventListener("input", updateShareLinks);
+    includeLink.addEventListener("change", updateShareLinks);
 
     document.querySelectorAll(".script-tab").forEach((tab) => {
       tab.addEventListener("click", () => {
@@ -849,10 +868,10 @@ She sets up simple booking pages and welcome sequences for coaches, so your clie
 
     document.getElementById("copy-message").addEventListener("click", async () => {
       const status = document.getElementById("share-status");
-      const text = messageField.value + "\n\n" + pageUrl;
+      const text = fullMessage();
       try {
         await navigator.clipboard.writeText(text);
-        status.textContent = "Message copied! Add their name and send it your way.";
+        status.textContent = "Message copied! Add their name, then send it.";
         const label = document.querySelector("#copy-message span");
         label.textContent = "Copied!";
         setTimeout(() => { label.textContent = "Copy message"; }, 2000);
@@ -861,7 +880,7 @@ She sets up simple booking pages and welcome sequences for coaches, so your clie
         messageField.select();
         const copied = document.execCommand("copy");
         status.textContent = copied
-          ? "Message copied! Add their name and send it your way."
+          ? "Message copied! Add their name, then send it."
           : "Select the message above and copy it manually.";
       }
     });
