@@ -197,3 +197,8 @@ button:disabled,button:disabled:hover{transform:none;box-shadow:none}
 @media(max-width:560px){.header-cta{padding:9px 13px;font-size:12px}.hero-cta{width:100%}}
 .footer-admin{align-self:flex-start;justify-content:flex-start;margin:0;width:auto;display:inline}
 .footer-anne{color:var(--muted);font-size:12px}
+.welcome-hero{min-height:0;padding-top:18px;align-items:start}
+.welcome-copy .welcome-kicker{margin-top:14px}
+.visual-sun,.visual-ring,.welcome-portrait,.visual-spark{scale:.8}
+.welcome-visual{min-height:450px;align-self:center}
+@media(max-width:700px){.welcome-hero{padding-top:8px}.welcome-visual{min-height:240px;max-height:290px;margin:-6px auto 0}.welcome-copy .welcome-kicker{margin-top:6px}}
