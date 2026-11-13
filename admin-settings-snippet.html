@@ -1,0 +1,73 @@
+<!--
+  Paste this inside admin.html, where you want the Settings card
+  (e.g. as a new "Settings" tab next to Orders / Products / Testimonials).
+
+  ONE LINE TO CHECK: getAdminToken() below must return the logged-in admin's
+  access token. If your admin.html names its Supabase client differently
+  (not `sb` or `supabase`), change that line, or send me admin.html and I'll wire it.
+-->
+<section class="card" id="notifySettingsCard" style="max-width:560px;">
+  <h3 style="margin-top:0;">Order notifications</h3>
+  <p style="color:var(--muted,#8a7a52);margin-top:4px;">
+    New orders and donations will be emailed here. You can add up to 5 emails, separated by commas.
+  </p>
+  <label for="notifyEmailInput" style="display:block;font-weight:600;margin:12px 0 6px;">Send alerts to</label>
+  <input id="notifyEmailInput" type="text" inputmode="email" autocomplete="off"
+         placeholder="orders.yourbrand@gmail.com"
+         style="width:100%;padding:12px;border:1px solid var(--line,#e8dcb5);border-radius:10px;font-size:15px;box-sizing:border-box;">
+  <div style="display:flex;gap:10px;align-items:center;margin-top:12px;">
+    <button type="button" id="notifySaveBtn" class="btn">Save</button>
+    <span id="notifyStatus" style="font-size:14px;"></span>
+  </div>
+</section>
+
+<script>
+(function () {
+  const input = document.getElementById("notifyEmailInput");
+  const btn = document.getElementById("notifySaveBtn");
+  const status = document.getElementById("notifyStatus");
+
+  async function getAdminToken() {
+    const client = window.sb || window.supabaseClient || window.supabase;
+    const { data } = await client.auth.getSession();
+    return data && data.session ? data.session.access_token : "";
+  }
+
+  function show(msg, ok) {
+    status.textContent = msg;
+    status.style.color = ok ? "#2e7d32" : "#b3261e";
+  }
+
+  async function load() {
+    try {
+      const token = await getAdminToken();
+      if (!token) return;
+      const r = await fetch("/api/admin-settings", { headers: { authorization: "Bearer " + token } });
+      const j = await r.json();
+      if (r.ok) input.value = j.owner_notify_email || "";
+    } catch (e) { /* stays empty */ }
+  }
+
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    show("Saving…", true);
+    try {
+      const token = await getAdminToken();
+      const r = await fetch("/api/admin-settings", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + token },
+        body: JSON.stringify({ owner_notify_email: input.value }),
+      });
+      const j = await r.json();
+      if (r.ok) { input.value = j.owner_notify_email; show("Saved ✓", true); }
+      else show(j.error || "Could not save.", false);
+    } catch (e) {
+      show("Could not save. Check your connection.", false);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  load();
+})();
+</script>
